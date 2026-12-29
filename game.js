@@ -8,9 +8,18 @@ import { createControls } from "./js/controls.js";
 import { updateObstacles } from "./js/obstacles.js";
 import {
   createGameState,
+  getLevelList,
   KART_START,
+  LEVEL_CONFIGS,
   togglePause,
+  TOTAL_LEVELS,
 } from "./js/game-state.js";
+import {
+  isLevelCompleted,
+  isLevelUnlocked,
+  loadProgress,
+  markLevelCompleted,
+} from "./js/progression.js";
 import { Renderer } from "./js/renderer.js";
 
 const COLLISION_INVULNERABILITY = 1.5;
@@ -24,23 +33,33 @@ export class Game {
     nextLevelButton = null,
     levelLabel = null,
     levelNote = null,
+    levelSelectElements = null,
   ) {
     this.statusElement = statusElement;
     this.onError = onError;
-    this.state = createGameState();
+    this.progress = loadProgress(TOTAL_LEVELS);
+    this.levelCompletedHandled = false;
+    this.wasRunningBeforeLevelSelect = false;
+    this.state = createGameState(1);
     this.renderer = new Renderer(canvas);
     this.restartButton = restartButton;
     this.nextLevelButton = nextLevelButton;
     this.levelLabel = levelLabel;
     this.levelNote = levelNote;
+    this.levelSelectElements = levelSelectElements;
     this.handleRestart = () => this.restart();
     this.handleNextLevel = () => this.advanceToNextLevel();
+    this.handleOpenLevelSelect = () => this.openLevelSelect();
+    this.handleCloseLevelSelect = () => this.closeLevelSelect();
     this.controls = createControls(
       () => togglePause(this.state),
       this.handleRestart,
     );
     this.restartButton?.addEventListener("click", this.handleRestart);
     this.nextLevelButton?.addEventListener("click", this.handleNextLevel);
+    this.levelSelectElements?.openButton?.addEventListener("click", this.handleOpenLevelSelect);
+    this.levelSelectElements?.closeButton?.addEventListener("click", this.handleCloseLevelSelect);
+    this.renderLevelSelect();
     this.updateLevelControls();
     this.previousTime = 0;
     this.frameId = 0;
@@ -226,6 +245,11 @@ export class Game {
       this.state.lapNoticeTimer = 2.8;
     } else {
       this.state.mode = "won";
+      if (!this.levelCompletedHandled) {
+        this.levelCompletedHandled = true;
+        this.progress = markLevelCompleted(this.progress, this.state.level, TOTAL_LEVELS);
+        this.renderLevelSelect();
+      }
     }
   }
 
@@ -268,9 +292,9 @@ export class Game {
   updateStatus() {
     this.updateLevelControls();
     if (this.state.mode === "won") {
-      this.statusElement.textContent = this.state.level === 1
-        ? "Level 1 clear! Level 2 is unlocked. Continue or restart the level."
-        : "Level 2 complete! You mastered the pressure lap. Press R to race again.";
+      this.statusElement.textContent = this.state.level < TOTAL_LEVELS
+        ? `Level ${this.state.level} clear! Level ${this.state.level + 1} is unlocked. Continue, choose a level, or restart.`
+        : `Level ${TOTAL_LEVELS} complete! All circuits mastered. Open Levels to replay or press R to race again.`;
     } else if (this.state.mode === "lost") {
       this.statusElement.textContent = this.state.lossReason === "time"
         ? "Time is up! Restart the pressure lap and try a quicker route."
@@ -307,25 +331,139 @@ export class Game {
       this.levelLabel.textContent = `LEVEL ${this.state.level} · ${this.state.levelName}`;
     }
     if (this.levelNote) {
-      this.levelNote.textContent = this.state.level === 1
-        ? "Complete one circuit, freeze hazards, and reach the checkered finish."
-        : "Wait for the tight gate to open, then freeze and weave through the remaining blockers.";
+      this.levelNote.textContent = LEVEL_CONFIGS[this.state.level]?.note ?? "";
     }
     if (this.nextLevelButton) {
-      this.nextLevelButton.hidden = !(this.state.level === 1 && this.state.mode === "won");
+      this.nextLevelButton.hidden = !(this.state.level < TOTAL_LEVELS && this.state.mode === "won");
     }
   }
 
+  renderLevelSelect() {
+    const grid = this.levelSelectElements?.grid;
+    if (!grid) {
+      return;
+    }
+
+    const completedCount = this.progress.completedLevels.length;
+    if (this.levelSelectElements?.summary) {
+      this.levelSelectElements.summary.textContent = completedCount === TOTAL_LEVELS
+        ? `All ${TOTAL_LEVELS} levels completed! Replay any circuit anytime.`
+        : `${completedCount} of ${TOTAL_LEVELS} completed · Level ${this.progress.unlockedLevel} unlocked. Complete each level to unlock the next.`;
+    }
+
+    grid.innerHTML = "";
+    for (const item of getLevelList()) {
+      const completed = isLevelCompleted(this.progress, item.level);
+      const unlocked = isLevelUnlocked(this.progress, item.level);
+      const state = completed ? "completed" : unlocked ? "unlocked" : "locked";
+      const badgeText = completed ? "✓ Completed" : unlocked ? "Unlocked" : "Locked";
+
+      const card = document.createElement("article");
+      card.className = "level-card";
+      card.dataset.state = state;
+      card.dataset.level = String(item.level);
+      card.setAttribute("role", "listitem");
+
+      const top = document.createElement("div");
+      top.className = "level-card-top";
+      const number = document.createElement("span");
+      number.className = "level-card-number";
+      number.textContent = `LEVEL ${item.level}`;
+      const badge = document.createElement("span");
+      badge.className = "level-badge";
+      badge.dataset.state = state;
+      badge.textContent = badgeText;
+      top.append(number, badge);
+
+      const title = document.createElement("h3");
+      title.className = "level-card-title";
+      title.textContent = item.name;
+
+      const note = document.createElement("p");
+      note.className = "level-card-note";
+      note.textContent = unlocked
+        ? item.note
+        : `Complete Level ${item.level - 1} to unlock this circuit.`;
+
+      const meta = document.createElement("div");
+      meta.className = "level-card-meta";
+      const freezeMeta = document.createElement("span");
+      freezeMeta.textContent = `Freeze: ${item.freezeDuration}s`;
+      const crashMeta = document.createElement("span");
+      crashMeta.textContent = `Max crashes: ${item.maxCollisions}`;
+      meta.append(freezeMeta, crashMeta);
+      if (item.timeLimit > 0) {
+        const timeMeta = document.createElement("span");
+        timeMeta.textContent = `Limit: ${item.timeLimit}s`;
+        meta.append(timeMeta);
+      }
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "level-card-button";
+      button.disabled = !unlocked;
+      button.textContent = completed
+        ? "Replay level"
+        : unlocked
+          ? this.state.level === item.level
+            ? "Play current"
+            : "Play level"
+          : "Locked";
+      button.addEventListener("click", () => {
+        if (isLevelUnlocked(this.progress, item.level)) {
+          this.startLevel(item.level);
+          this.closeLevelSelect(false);
+        }
+      });
+
+      card.append(top, title, note, meta, button);
+      grid.append(card);
+    }
+  }
+
+  openLevelSelect() {
+    const overlay = this.levelSelectElements?.overlay;
+    if (!overlay) {
+      return;
+    }
+    this.wasRunningBeforeLevelSelect = this.state.mode === "running";
+    if (this.wasRunningBeforeLevelSelect) {
+      this.state.mode = "paused";
+    }
+    this.renderLevelSelect();
+    overlay.hidden = false;
+  }
+
+  closeLevelSelect(resumeIfRunning = true) {
+    const overlay = this.levelSelectElements?.overlay;
+    if (!overlay) {
+      return;
+    }
+    overlay.hidden = true;
+    if (resumeIfRunning && this.wasRunningBeforeLevelSelect && this.state.mode === "paused") {
+      this.state.mode = "running";
+    }
+    this.wasRunningBeforeLevelSelect = false;
+    this.updateStatus();
+  }
+
   advanceToNextLevel() {
-    if (this.state.level === 1 && this.state.mode === "won") {
-      this.startLevel(2);
+    const nextLevel = this.state.level + 1;
+    if (this.state.mode === "won" && nextLevel <= TOTAL_LEVELS && isLevelUnlocked(this.progress, nextLevel)) {
+      this.startLevel(nextLevel);
     }
   }
 
   startLevel(level) {
+    if (!isLevelUnlocked(this.progress, level)) {
+      return false;
+    }
+    this.levelCompletedHandled = false;
     this.state = createGameState(level);
     this.previousTime = 0;
+    this.renderLevelSelect();
     this.updateStatus();
+    return true;
   }
 
   restart() {
@@ -338,6 +476,8 @@ export class Game {
     this.controls.destroy();
     this.restartButton?.removeEventListener("click", this.handleRestart);
     this.nextLevelButton?.removeEventListener("click", this.handleNextLevel);
+    this.levelSelectElements?.openButton?.removeEventListener("click", this.handleOpenLevelSelect);
+    this.levelSelectElements?.closeButton?.removeEventListener("click", this.handleCloseLevelSelect);
     this.renderer.destroy();
   }
 }

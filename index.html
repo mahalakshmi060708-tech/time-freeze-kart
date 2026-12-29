@@ -22,11 +22,25 @@
         <canvas id="game-canvas" width="960" height="540" aria-label="Kart racing game canvas">
           Your browser does not support HTML canvas.
         </canvas>
+        <div id="level-select-screen" class="level-select-overlay" role="dialog" aria-modal="true" aria-labelledby="level-select-title" hidden>
+          <div class="level-select-panel">
+            <div class="level-select-header">
+              <div>
+                <p class="eyebrow">CIRCUIT PROGRESSION</p>
+                <h2 id="level-select-title">Select Level</h2>
+              </div>
+              <button id="close-level-select" class="game-action-button" type="button">Close</button>
+            </div>
+            <p class="level-select-summary" id="level-select-summary">Complete each level to unlock the next circuit.</p>
+            <div id="level-grid" class="level-grid" role="list"></div>
+          </div>
+        </div>
       </section>
 
       <div class="game-footer">
         <div class="game-status-actions">
           <p id="game-status" role="status" aria-live="polite">Starting level…</p>
+          <button id="open-level-select" class="game-action-button" type="button">Levels</button>
           <button id="restart-level" class="game-action-button" type="button">Restart level</button>
           <button id="next-level" class="game-action-button" type="button" hidden>Next level</button>
         </div>

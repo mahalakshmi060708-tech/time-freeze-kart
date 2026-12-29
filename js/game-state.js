@@ -1,4 +1,5 @@
 import {
+  createInitialObstacles,
   createLevelOneObstacles,
   createLevelTwoObstacles,
   FIRST_OBSTACLE_SPAWN,
@@ -11,9 +12,10 @@ export const FREEZE_DURATION = 5;
 export const FREEZE_COOLDOWN = 2.5;
 export const MAX_LEVEL_COLLISIONS = 3;
 
-const LEVEL_CONFIGS = {
+export const LEVEL_CONFIGS = {
   1: {
     name: "FIRST LAP",
+    note: "Complete one circuit, freeze hazards, and reach the checkered finish.",
     freezeDuration: FREEZE_DURATION,
     freezeCooldown: FREEZE_COOLDOWN,
     maxCollisions: MAX_LEVEL_COLLISIONS,
@@ -23,6 +25,7 @@ const LEVEL_CONFIGS = {
   },
   2: {
     name: "PRESSURE LAP",
+    note: "Wait for the tight gate to open, then freeze and weave through the remaining blockers.",
     freezeDuration: 2.5,
     freezeCooldown: 4.5,
     maxCollisions: 2,
@@ -30,7 +33,40 @@ const LEVEL_CONFIGS = {
     maxSpeed: 190,
     createObstacles: createLevelTwoObstacles,
   },
+  3: {
+    name: "CHRONO GAUNTLET",
+    note: "Rotating barriers and patrols fill the circuit. Time your freezes carefully.",
+    freezeDuration: 2.5,
+    freezeCooldown: 5,
+    maxCollisions: 2,
+    timeLimit: 75,
+    maxSpeed: 205,
+    createObstacles: createInitialObstacles,
+  },
+  4: {
+    name: "FINAL CIRCUIT",
+    note: "Maximum pressure: tight clock, short freeze, and full hazard traffic.",
+    freezeDuration: 2,
+    freezeCooldown: 5.5,
+    maxCollisions: 2,
+    timeLimit: 60,
+    maxSpeed: 220,
+    createObstacles: createInitialObstacles,
+  },
 };
+
+export const TOTAL_LEVELS = Object.keys(LEVEL_CONFIGS).length;
+
+export function getLevelList() {
+  return Object.entries(LEVEL_CONFIGS).map(([key, config]) => ({
+    level: Number(key),
+    name: config.name,
+    note: config.note,
+    freezeDuration: config.freezeDuration,
+    maxCollisions: config.maxCollisions,
+    timeLimit: config.timeLimit,
+  }));
+}
 
 export function createGameState(level = 1) {
   const config = LEVEL_CONFIGS[level];
