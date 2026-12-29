@@ -1,6 +1,6 @@
 import { clampToTrack, circleHitsCircle } from "./js/collision.js";
 import { createControls } from "./js/controls.js";
-import { createGameState, togglePause } from "./js/game-state.js";
+import { createGameState, KART_START, togglePause } from "./js/game-state.js";
 import { Renderer } from "./js/renderer.js";
 
 const WORLD_WIDTH = 960;
@@ -58,9 +58,19 @@ export class Game {
 
     this.state.elapsed += delta;
     const { player } = this.state;
-    if (input.x !== 0 || input.y !== 0) {
-      player.angle = Math.atan2(input.y, input.x);
+    player.isMoving = input.x !== 0 || input.y !== 0;
+    player.animationTime += delta;
+    if (player.isMoving) {
+      const targetAngle = Math.atan2(input.y, input.x);
+      const angleDifference = Math.atan2(
+        Math.sin(targetAngle - player.angle),
+        Math.cos(targetAngle - player.angle),
+      );
+      player.angle += angleDifference * Math.min(1, delta * 16);
+      player.wheelSpin = (player.wheelSpin + delta * 14) % (Math.PI * 2);
     }
+    const targetSteering = player.isMoving ? input.x * 0.38 : 0;
+    player.steeringAngle += (targetSteering - player.steeringAngle) * Math.min(1, delta * 14);
     player.x += input.x * player.speed * delta;
     player.y += input.y * player.speed * delta;
     const bounded = clampToTrack(player, player.radius, WORLD_WIDTH, WORLD_HEIGHT);
@@ -77,8 +87,7 @@ export class Game {
       if (circleHitsCircle(player, hazard)) {
         this.state.collisions += 1;
         this.state.collisionFlash = 0.65;
-        player.x = 136;
-        player.y = 270;
+        Object.assign(player, KART_START, { isMoving: false, steeringAngle: 0 });
         break;
       }
     }

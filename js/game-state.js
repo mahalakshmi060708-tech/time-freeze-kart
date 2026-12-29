@@ -1,3 +1,5 @@
+export const KART_START = Object.freeze({ x: 136, y: 270, angle: -Math.PI / 2 });
+
 export function createGameState() {
   return {
     mode: "running",
@@ -6,11 +8,13 @@ export function createGameState() {
     collisionFlash: 0,
     freezeActive: false,
     player: {
-      x: 136,
-      y: 270,
+      ...KART_START,
       radius: 17,
       speed: 270,
-      angle: 0,
+      wheelSpin: 0,
+      steeringAngle: 0,
+      animationTime: 0,
+      isMoving: false,
     },
     hazards: [
       { x: 470, baseY: 100, y: 100, radius: 20, amplitude: 20, phase: 0 },

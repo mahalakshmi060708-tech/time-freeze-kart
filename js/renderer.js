@@ -39,6 +39,182 @@ function drawTree(context, x, y, scale = 1, foliage = "#367e51") {
   context.restore();
 }
 
+function drawKartWheel(context, x, y, steering, spin) {
+  context.save();
+  context.translate(x, y);
+  context.rotate(steering);
+
+  context.fillStyle = "#171b23";
+  context.beginPath();
+  context.roundRect(-7, -5, 14, 10, 3);
+  context.fill();
+  context.strokeStyle = "#59616c";
+  context.lineWidth = 1;
+  context.stroke();
+  context.fillStyle = "#858b91";
+  context.fillRect(-4, -3.4, 8, 1);
+  context.fillRect(-4, 2.4, 8, 1);
+
+  context.rotate(spin);
+  context.fillStyle = "#c8d0d4";
+  context.beginPath();
+  context.arc(0, 0, 2.7, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#424952";
+  context.lineWidth = 0.8;
+  for (let spoke = 0; spoke < 4; spoke += 1) {
+    context.rotate(Math.PI / 2);
+    context.beginPath();
+    context.moveTo(0, 0);
+    context.lineTo(0, 2.1);
+    context.stroke();
+  }
+  context.restore();
+}
+
+export function drawKart(context, player) {
+  const bob = player.isMoving ? Math.sin(player.animationTime * 18) * 0.65 : 0;
+  const spin = player.wheelSpin || 0;
+  const steering = player.steeringAngle || 0;
+
+  context.save();
+  context.translate(player.x, player.y + bob);
+  context.rotate(player.angle);
+
+  if (player.isMoving) {
+    const trailShift = (player.animationTime * 26) % 12;
+    context.lineCap = "round";
+    for (let streak = 0; streak < 3; streak += 1) {
+      const x = -31 - trailShift - streak * 6;
+      context.strokeStyle = streak === 0
+        ? "rgb(255 241 190 / 75%)"
+        : "rgb(142 228 220 / 38%)";
+      context.lineWidth = streak === 0 ? 2 : 1.4;
+      context.beginPath();
+      context.moveTo(x, -8 + streak * 8);
+      context.lineTo(x - 7, -8 + streak * 8);
+      context.stroke();
+    }
+
+    context.fillStyle = "rgb(255 183 94 / 72%)";
+    context.beginPath();
+    context.arc(-29, 0, 2 + Math.sin(player.animationTime * 20) * 0.6, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  context.fillStyle = "rgb(17 24 31 / 34%)";
+  context.beginPath();
+  context.ellipse(1, 5, 30, 20, 0, 0, Math.PI * 2);
+  context.fill();
+
+  drawKartWheel(context, -16, -16, 0, spin);
+  drawKartWheel(context, -16, 16, 0, spin);
+  drawKartWheel(context, 16, -16, steering, spin);
+  drawKartWheel(context, 16, 16, steering, spin);
+
+  context.fillStyle = "#242b34";
+  context.beginPath();
+  context.roundRect(-26, -18, 12, 36, 4);
+  context.fill();
+  context.fillStyle = "#a9b3b8";
+  context.fillRect(-28, -14, 3, 28);
+
+  context.fillStyle = "#ae2949";
+  context.beginPath();
+  context.moveTo(-23, -10);
+  context.quadraticCurveTo(-17, -16, -5, -14);
+  context.lineTo(8, -12);
+  context.lineTo(18, -9);
+  context.lineTo(28, -6);
+  context.quadraticCurveTo(34, 0, 28, 6);
+  context.lineTo(18, 9);
+  context.lineTo(8, 12);
+  context.lineTo(-5, 14);
+  context.quadraticCurveTo(-17, 16, -23, 10);
+  context.quadraticCurveTo(-27, 0, -23, -10);
+  context.closePath();
+  const bodyGradient = context.createLinearGradient(0, -15, 0, 15);
+  bodyGradient.addColorStop(0, "#ff7180");
+  bodyGradient.addColorStop(0.52, "#eb4968");
+  bodyGradient.addColorStop(1, "#bd294d");
+  context.fillStyle = bodyGradient;
+  context.fill();
+  context.strokeStyle = "#8c203c";
+  context.lineWidth = 1.5;
+  context.stroke();
+
+  context.fillStyle = "#ffb8a2";
+  context.beginPath();
+  context.moveTo(9, -8);
+  context.lineTo(23, -4);
+  context.lineTo(23, 4);
+  context.lineTo(9, 8);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#fff1c9";
+  context.beginPath();
+  context.moveTo(19, -2);
+  context.lineTo(28, -1.3);
+  context.lineTo(28, 1.3);
+  context.lineTo(19, 2);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#313944";
+  context.beginPath();
+  context.ellipse(-3, 0, 10, 8.5, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#141a23";
+  context.beginPath();
+  context.ellipse(-1, 0, 7.5, 6.5, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#ffd166";
+  context.beginPath();
+  context.arc(1, 0, 6.5, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#fff0bc";
+  context.lineWidth = 1.5;
+  context.stroke();
+  context.fillStyle = "#eef8f7";
+  context.beginPath();
+  context.ellipse(3, -1, 4, 3, 0, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#344252";
+  context.beginPath();
+  context.ellipse(5, -1, 2.4, 2.2, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = "#e7edf0";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.arc(11, 0, 4, -Math.PI * 0.7, Math.PI * 0.7);
+  context.stroke();
+  context.fillStyle = "#c8d0d4";
+  context.beginPath();
+  context.arc(11, 0, 1.3, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#f8f2df";
+  context.beginPath();
+  context.arc(-16, 0, 5.2, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#303946";
+  context.font = "800 6px system-ui, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText("7", -16, 0.2);
+
+  context.fillStyle = "#fff1a7";
+  context.beginPath();
+  context.arc(26, -5, 1.8, 0, Math.PI * 2);
+  context.arc(26, 5, 1.8, 0, Math.PI * 2);
+  context.fill();
+  context.textAlign = "start";
+  context.textBaseline = "alphabetic";
+  context.restore();
+}
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -99,7 +275,7 @@ export class Renderer {
 
     context.drawImage(this.backgroundCanvas, 0, 0);
     this.drawHazards(context, state);
-    this.drawKart(context, state.player);
+    drawKart(context, state.player);
     this.drawHud(context, state);
   }
 
@@ -295,26 +471,6 @@ export class Renderer {
       context.arc(hazard.x - 6, hazard.y - 7, 5, 0, Math.PI * 2);
       context.fill();
     }
-  }
-
-  drawKart(context, player) {
-    context.save();
-    context.translate(player.x, player.y);
-    context.rotate(player.angle);
-    context.fillStyle = "#e84d68";
-    context.beginPath();
-    context.roundRect(-22, -13, 44, 26, 8);
-    context.fill();
-    context.fillStyle = "#8ee4dc";
-    context.beginPath();
-    context.roundRect(-7, -9, 17, 18, 5);
-    context.fill();
-    context.fillStyle = "#272a35";
-    context.fillRect(-15, -17, 10, 5);
-    context.fillRect(9, -17, 10, 5);
-    context.fillRect(-15, 12, 10, 5);
-    context.fillRect(9, 12, 10, 5);
-    context.restore();
   }
 
   drawHud(context, state) {
