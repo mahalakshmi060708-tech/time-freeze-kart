@@ -1,6 +1,12 @@
 import { isOnTrack, circleHitsCircle } from "./js/collision.js";
 import { createControls } from "./js/controls.js";
-import { createGameState, KART_START, togglePause } from "./js/game-state.js";
+import {
+  createGameState,
+  FREEZE_COOLDOWN,
+  FREEZE_DURATION,
+  KART_START,
+  togglePause,
+} from "./js/game-state.js";
 import { Renderer } from "./js/renderer.js";
 
 export class Game {
@@ -46,7 +52,6 @@ export class Game {
 
   update(delta) {
     const input = this.controls.read();
-    this.state.freezeActive = input.freeze && this.state.mode === "running";
     this.state.collisionFlash = Math.max(0, this.state.collisionFlash - delta);
 
     if (this.state.mode !== "running") {
@@ -54,6 +59,7 @@ export class Game {
     }
 
     this.state.elapsed += delta;
+    this.updateFreeze(input.activateFreeze, delta);
     const { player } = this.state;
     if (input.throttle > 0) {
       if (player.speed < 0) {
@@ -111,8 +117,10 @@ export class Game {
     }
 
     if (!this.state.freezeActive) {
+      this.state.obstacleTime += delta;
       for (const hazard of this.state.hazards) {
-        hazard.y = hazard.baseY + Math.sin(this.state.elapsed * 1.4 + hazard.phase) * hazard.amplitude;
+        hazard.y = hazard.baseY
+          + Math.sin(this.state.obstacleTime * 1.4 + hazard.phase) * hazard.amplitude;
       }
     }
 
@@ -131,13 +139,53 @@ export class Game {
     }
   }
 
+  updateFreeze(activate, delta) {
+    const state = this.state;
+    if (state.freezeNoticeTimer > 0) {
+      state.freezeNoticeTimer = Math.max(0, state.freezeNoticeTimer - delta);
+      if (state.freezeNoticeTimer === 0 && state.freezeNotice !== "ready") {
+        state.freezeNotice = "";
+      }
+    }
+
+    if (state.freezeActive) {
+      state.freezeRemaining = Math.max(0, state.freezeRemaining - delta);
+      if (state.freezeRemaining === 0) {
+        state.freezeActive = false;
+        state.freezeCooldownRemaining = FREEZE_COOLDOWN;
+        state.freezeNotice = "expired";
+        state.freezeNoticeTimer = 2.4;
+      }
+      return;
+    }
+
+    if (state.freezeCooldownRemaining > 0) {
+      state.freezeCooldownRemaining = Math.max(0, state.freezeCooldownRemaining - delta);
+      if (state.freezeCooldownRemaining === 0) {
+        state.freezeNotice = "ready";
+        state.freezeNoticeTimer = 2.4;
+      }
+    }
+
+    if (activate && state.freezeCooldownRemaining === 0) {
+      state.freezeActive = true;
+      state.freezeRemaining = FREEZE_DURATION;
+      state.freezeNotice = "activated";
+      state.freezeNoticeTimer = 0;
+    }
+  }
+
   updateStatus() {
     if (this.state.mode === "paused") {
       this.statusElement.textContent = "Paused — press Esc or P to resume.";
     } else if (this.state.freezeActive) {
-      this.statusElement.textContent = "Time frozen — let go of Space to resume the bumpers.";
+      this.statusElement.textContent = "Time freeze active! Obstacles are stopped; keep driving.";
+    } else if (this.state.freezeNotice === "expired" && this.state.freezeNoticeTimer > 0) {
+      this.statusElement.textContent = "Time freeze expired. Recharging now.";
+    } else if (this.state.freezeCooldownRemaining > 0) {
+      this.statusElement.textContent = `Time freeze recharging — ${Math.ceil(this.state.freezeCooldownRemaining)}s until ready.`;
     } else {
-      this.statusElement.textContent = "Race around the track and avoid the moving bumpers.";
+      this.statusElement.textContent = "Time freeze ready — press Space to stop the obstacles.";
     }
   }
 

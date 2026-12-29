@@ -1,12 +1,19 @@
 export const KART_START = Object.freeze({ x: 136, y: 270, angle: -Math.PI / 2 });
+export const FREEZE_DURATION = 3;
+export const FREEZE_COOLDOWN = 7;
 
 export function createGameState() {
   return {
     mode: "running",
     elapsed: 0,
+    obstacleTime: 0,
     collisions: 0,
     collisionFlash: 0,
     freezeActive: false,
+    freezeRemaining: 0,
+    freezeCooldownRemaining: 0,
+    freezeNotice: "ready",
+    freezeNoticeTimer: 0,
     player: {
       ...KART_START,
       radius: 17,

@@ -6,12 +6,16 @@ const MOVEMENT_KEYS = new Set([
 export function createControls(onPause) {
   const keys = new Set();
   let pausePressed = false;
+  let freezePressed = false;
 
   function handleKeyDown(event) {
     if (MOVEMENT_KEYS.has(event.code) || event.code === "Space") {
       event.preventDefault();
     }
 
+    if (event.code === "Space" && !keys.has("Space")) {
+      freezePressed = true;
+    }
     keys.add(event.code);
     if ((event.code === "Escape" || event.code === "KeyP") && !pausePressed) {
       pausePressed = true;
@@ -29,6 +33,7 @@ export function createControls(onPause) {
   function handleBlur() {
     keys.clear();
     pausePressed = false;
+    freezePressed = false;
   }
 
   window.addEventListener("keydown", handleKeyDown);
@@ -41,11 +46,13 @@ export function createControls(onPause) {
       const brake = keys.has("ArrowDown") || keys.has("KeyS");
       const left = keys.has("ArrowLeft") || keys.has("KeyA");
       const right = keys.has("ArrowRight") || keys.has("KeyD");
+      const activateFreeze = freezePressed;
+      freezePressed = false;
 
       return {
         throttle: Number(accelerate) - Number(brake),
         steer: Number(right) - Number(left),
-        freeze: keys.has("Space"),
+        activateFreeze,
       };
     },
     destroy() {

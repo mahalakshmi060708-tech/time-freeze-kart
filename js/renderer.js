@@ -1,3 +1,5 @@
+import { FREEZE_COOLDOWN, FREEZE_DURATION } from "./game-state.js";
+
 const WORLD_WIDTH = 960;
 const WORLD_HEIGHT = 540;
 
@@ -274,6 +276,7 @@ export class Renderer {
     );
 
     context.drawImage(this.backgroundCanvas, 0, 0);
+    this.drawFreezeEffect(context, state);
     this.drawHazards(context, state);
     drawKart(context, state.player);
     this.drawHud(context, state);
@@ -457,19 +460,53 @@ export class Renderer {
     context.textAlign = "start";
   }
 
+  drawFreezeEffect(context, state) {
+    if (!state.freezeActive) {
+      return;
+    }
+
+    const pulse = 0.055 + (Math.sin(state.elapsed * 8) + 1) * 0.012;
+    context.fillStyle = `rgba(100, 220, 255, ${pulse})`;
+    context.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+    context.strokeStyle = `rgba(156, 239, 255, ${0.48 + pulse})`;
+    context.lineWidth = 5;
+    context.strokeRect(8, 8, WORLD_WIDTH - 16, WORLD_HEIGHT - 16);
+  }
+
   drawHazards(context, state) {
     for (const hazard of state.hazards) {
+      context.save();
+      if (state.freezeActive) {
+        context.shadowColor = "#72e7ff";
+        context.shadowBlur = 18;
+      }
       context.beginPath();
-      context.fillStyle = state.freezeActive ? "#78d8f3" : "#f06b4f";
+      context.fillStyle = state.freezeActive ? "#7ce6fa" : "#f06b4f";
       context.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2);
       context.fill();
-      context.strokeStyle = "#fff1d7";
-      context.lineWidth = 3;
+      context.strokeStyle = state.freezeActive ? "#e5fcff" : "#fff1d7";
+      context.lineWidth = state.freezeActive ? 4 : 3;
       context.stroke();
+      if (state.freezeActive) {
+        context.shadowBlur = 0;
+        context.strokeStyle = "rgb(255 255 255 / 82%)";
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.moveTo(hazard.x - 10, hazard.y);
+        context.lineTo(hazard.x + 10, hazard.y);
+        context.moveTo(hazard.x, hazard.y - 10);
+        context.lineTo(hazard.x, hazard.y + 10);
+        context.moveTo(hazard.x - 7, hazard.y - 7);
+        context.lineTo(hazard.x + 7, hazard.y + 7);
+        context.moveTo(hazard.x + 7, hazard.y - 7);
+        context.lineTo(hazard.x - 7, hazard.y + 7);
+        context.stroke();
+      }
       context.beginPath();
       context.fillStyle = "rgb(255 255 255 / 55%)";
       context.arc(hazard.x - 6, hazard.y - 7, 5, 0, Math.PI * 2);
       context.fill();
+      context.restore();
     }
   }
 
@@ -490,12 +527,58 @@ export class Renderer {
     context.textAlign = "start";
     context.fillStyle = state.freezeActive ? "#78d8f3" : "#70e0c2";
     context.fillText(state.freezeActive ? "TIME FROZEN" : `BUMPERS HIT  ${state.collisions}`, 42, 68);
+    this.drawFreezeMeter(context, state);
 
     if (state.mode === "paused") {
       this.drawOverlay(context, "PAUSED", "Press Esc or P to continue");
     }
     if (state.collisionFlash > 0) {
       this.drawOverlay(context, "BONK!", "Watch out for the moving bumpers");
+    }
+  }
+
+  drawFreezeMeter(context, state) {
+    const x = 694;
+    const y = 20;
+    const width = 242;
+    const height = 66;
+    context.fillStyle = "rgb(11 17 24 / 84%)";
+    context.beginPath();
+    context.roundRect(x, y, width, height, 12);
+    context.fill();
+
+    context.fillStyle = "#d8e6ef";
+    context.font = "700 12px system-ui, sans-serif";
+    context.fillText("TIME FREEZE", x + 16, y + 23);
+
+    let label = "READY";
+    let amount = 1;
+    let color = "#70e0c2";
+    if (state.freezeActive) {
+      label = `FROZEN  ${state.freezeRemaining.toFixed(1)}s`;
+      amount = state.freezeRemaining / FREEZE_DURATION;
+      color = "#78d8f3";
+    } else if (state.freezeCooldownRemaining > 0) {
+      label = `RECHARGE  ${Math.ceil(state.freezeCooldownRemaining)}s`;
+      amount = 1 - state.freezeCooldownRemaining / FREEZE_COOLDOWN;
+      color = "#f4c66a";
+    }
+
+    context.textAlign = "right";
+    context.fillStyle = color;
+    context.fillText(label, x + width - 15, y + 23);
+    context.textAlign = "start";
+
+    context.fillStyle = "rgb(255 255 255 / 18%)";
+    context.beginPath();
+    context.roundRect(x + 15, y + 39, width - 30, 9, 4);
+    context.fill();
+    const fillWidth = (width - 30) * Math.max(0, Math.min(1, amount));
+    if (fillWidth > 0) {
+      context.fillStyle = color;
+      context.beginPath();
+      context.roundRect(x + 15, y + 39, fillWidth, 9, 4);
+      context.fill();
     }
   }
 
