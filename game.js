@@ -20,6 +20,11 @@ import {
   loadProgress,
   markLevelCompleted,
 } from "./js/progression.js";
+import {
+  ACHIEVEMENTS,
+  loadScoring,
+  recordRunResult,
+} from "./js/scoring.js";
 import { Renderer } from "./js/renderer.js";
 
 const COLLISION_INVULNERABILITY = 1.5;
@@ -38,6 +43,7 @@ export class Game {
     this.statusElement = statusElement;
     this.onError = onError;
     this.progress = loadProgress(TOTAL_LEVELS);
+    this.scoring = loadScoring();
     this.levelCompletedHandled = false;
     this.wasRunningBeforeLevelSelect = false;
     this.state = createGameState(1);
@@ -248,6 +254,16 @@ export class Game {
       if (!this.levelCompletedHandled) {
         this.levelCompletedHandled = true;
         this.progress = markLevelCompleted(this.progress, this.state.level, TOTAL_LEVELS);
+        const result = recordRunResult(
+          this.scoring,
+          this.state,
+          this.progress.completedLevels.length,
+        );
+        this.scoring = result.scoring;
+        this.state.score = result.breakdown.total;
+        this.state.lastScoreBreakdown = result.breakdown;
+        this.state.lastNewBest = result.isNewBest;
+        this.state.lastUnlockedAchievements = result.newlyUnlockedAchievements;
         this.renderLevelSelect();
       }
     }
@@ -284,6 +300,7 @@ export class Game {
     if (activate && state.freezeCooldownRemaining === 0) {
       state.freezeActive = true;
       state.freezeRemaining = state.freezeDuration;
+      state.freezeUses += 1;
       state.freezeNotice = "activated";
       state.freezeNoticeTimer = 0;
     }
@@ -292,9 +309,16 @@ export class Game {
   updateStatus() {
     this.updateLevelControls();
     if (this.state.mode === "won") {
+      const breakdown = this.state.lastScoreBreakdown;
+      const scoreSummary = breakdown
+        ? ` Score: ${breakdown.total}${this.state.lastNewBest ? " (New Best!)" : ""} · Reward: ${breakdown.rewardTitle}.`
+        : "";
+      const achSummary = this.state.lastUnlockedAchievements?.length
+        ? ` Achievement unlocked: ${this.state.lastUnlockedAchievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.title ?? id).join(", ")}.`
+        : "";
       this.statusElement.textContent = this.state.level < TOTAL_LEVELS
-        ? `Level ${this.state.level} clear! Level ${this.state.level + 1} is unlocked. Continue, choose a level, or restart.`
-        : `Level ${TOTAL_LEVELS} complete! All circuits mastered. Open Levels to replay or press R to race again.`;
+        ? `Level ${this.state.level} clear! Level ${this.state.level + 1} is unlocked.${scoreSummary}${achSummary}`
+        : `Level ${TOTAL_LEVELS} complete! All circuits mastered.${scoreSummary}${achSummary}`;
     } else if (this.state.mode === "lost") {
       this.statusElement.textContent = this.state.lossReason === "time"
         ? "Time is up! Restart the pressure lap and try a quicker route."
@@ -345,10 +369,11 @@ export class Game {
     }
 
     const completedCount = this.progress.completedLevels.length;
+    const achievementCount = this.scoring.achievements.length;
     if (this.levelSelectElements?.summary) {
       this.levelSelectElements.summary.textContent = completedCount === TOTAL_LEVELS
-        ? `All ${TOTAL_LEVELS} levels completed! Replay any circuit anytime.`
-        : `${completedCount} of ${TOTAL_LEVELS} completed · Level ${this.progress.unlockedLevel} unlocked. Complete each level to unlock the next.`;
+        ? `All ${TOTAL_LEVELS} levels completed! · ${achievementCount}/${ACHIEVEMENTS.length} achievements unlocked.`
+        : `${completedCount} of ${TOTAL_LEVELS} completed · Level ${this.progress.unlockedLevel} unlocked · ${achievementCount}/${ACHIEVEMENTS.length} achievements.`;
     }
 
     grid.innerHTML = "";
@@ -396,6 +421,18 @@ export class Game {
         const timeMeta = document.createElement("span");
         timeMeta.textContent = `Limit: ${item.timeLimit}s`;
         meta.append(timeMeta);
+      }
+      const bestScore = this.scoring.bestScores[String(item.level)] ?? 0;
+      if (bestScore > 0) {
+        const bestMeta = document.createElement("span");
+        bestMeta.textContent = `Best: ${bestScore}`;
+        meta.append(bestMeta);
+      }
+      const rewardTitle = this.scoring.rewards[String(item.level)];
+      if (rewardTitle) {
+        const rewardMeta = document.createElement("span");
+        rewardMeta.textContent = `Reward: ${rewardTitle}`;
+        meta.append(rewardMeta);
       }
 
       const button = document.createElement("button");
