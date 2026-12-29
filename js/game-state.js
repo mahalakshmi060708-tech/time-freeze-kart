@@ -50,6 +50,8 @@ export function createGameState(level = 1) {
     throw new RangeError(`Unknown racing level: ${level}`);
   }
 
+  const hazards = config.createObstacles();
+
   return {
     mode: "running",
     level,
@@ -60,7 +62,7 @@ export function createGameState(level = 1) {
     obstacleTime: 0,
     obstacleSpawnTimer: FIRST_OBSTACLE_SPAWN,
     spawnSequence: 0,
-    nextHazardId: 5,
+    nextHazardId: Math.max(0, ...hazards.map((hazard) => hazard.id)) + 1,
     spawnNotice: "",
     spawnNoticeTimer: 0,
     collisions: 0,
@@ -107,7 +109,7 @@ export function createGameState(level = 1) {
       animationTime: 0,
       isMoving: false,
     },
-    hazards: config.createObstacles(),
+    hazards,
     collectibles: createCollectibles(level),
   };
 }
