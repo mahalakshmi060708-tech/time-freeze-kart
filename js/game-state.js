@@ -1,6 +1,7 @@
 import {
   createLevelOneObstacles,
   createLevelTwoObstacles,
+  createLevelThreeObstacles,
   FIRST_OBSTACLE_SPAWN,
 } from "./obstacles.js";
 import { createCollectibles } from "./collectibles.js";
@@ -30,6 +31,17 @@ const LEVEL_CONFIGS = {
     maxSpeed: 190,
     createObstacles: createLevelTwoObstacles,
   },
+  3: {
+    name: "TEMPO CIRCUIT",
+    freezeDuration: 2,
+    freezeCooldown: 6,
+    maxCollisions: 2,
+    timeLimit: 120,
+    maxSpeed: 180,
+    requiredEnergyCells: 2,
+    maxEnergyCharges: 2,
+    createObstacles: createLevelThreeObstacles,
+  },
 };
 
 export function createGameState(level = 1) {
@@ -57,12 +69,18 @@ export function createGameState(level = 1) {
     boundaryNoticeTimer: 0,
     lapStarted: false,
     lapNoticeTimer: 0,
+    lapNoticeText: "",
     finishLine: FINISH_LINE,
     maxCollisions: config.maxCollisions,
     obstacleSpawningEnabled: false,
     collectNoticeTimer: 0,
+    collectNoticeText: "",
     itemsCollected: 0,
     score: 0,
+    energyCellsCollected: 0,
+    energyCharges: 0,
+    maxEnergyCharges: config.maxEnergyCharges || 0,
+    requiredEnergyCells: config.requiredEnergyCells || 0,
     freezeActive: false,
     freezeRemaining: 0,
     freezeCooldownRemaining: 0,
@@ -90,7 +108,7 @@ export function createGameState(level = 1) {
       isMoving: false,
     },
     hazards: config.createObstacles(),
-    collectibles: createCollectibles(),
+    collectibles: createCollectibles(level),
   };
 }
 

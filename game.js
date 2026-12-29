@@ -195,10 +195,23 @@ export class Game {
       for (const collectible of this.state.collectibles) {
         if (!collectible.collected && kartTouchesCollectible(player, collectible)) {
           collectible.collected = true;
-          collectible.respawnTimer = 10;
+          collectible.respawnTimer = collectible.respawnDelay ?? 10;
           this.state.itemsCollected += 1;
-          this.state.score += 100;
           this.state.collectNoticeTimer = 1.4;
+          if (collectible.type === "energy") {
+            this.state.energyCellsCollected += 1;
+            if (this.state.energyCharges < this.state.maxEnergyCharges) {
+              this.state.energyCharges += 1;
+              this.state.score += 200;
+              this.state.collectNoticeText = "Energy cell collected! Press Space during recharge to spend its bonus charge.";
+            } else {
+              this.state.score += 100;
+              this.state.collectNoticeText = "Energy bank full — cell converted to 100 points.";
+            }
+          } else {
+            this.state.score += 100;
+            this.state.collectNoticeText = "Chrono shard collected! +100 points.";
+          }
         }
       }
       this.updateFinishLine(previousPosition);
@@ -224,6 +237,10 @@ export class Game {
     if (!this.state.lapStarted) {
       this.state.lapStarted = true;
       this.state.lapNoticeTimer = 2.8;
+      this.state.lapNoticeText = "Lap started! Navigate the blockers and cross the finish.";
+    } else if (this.state.energyCellsCollected < this.state.requiredEnergyCells) {
+      this.state.lapNoticeTimer = 3;
+      this.state.lapNoticeText = `Collect ${this.state.requiredEnergyCells} energy cells before finishing (${this.state.energyCellsCollected}/${this.state.requiredEnergyCells}).`;
     } else {
       this.state.mode = "won";
     }
@@ -257,10 +274,16 @@ export class Game {
       }
     }
 
+    const spendEnergy = activate && state.freezeCooldownRemaining > 0 && state.energyCharges > 0;
+    if (spendEnergy) {
+      state.energyCharges -= 1;
+      state.freezeCooldownRemaining = 0;
+    }
+
     if (activate && state.freezeCooldownRemaining === 0) {
       state.freezeActive = true;
       state.freezeRemaining = state.freezeDuration;
-      state.freezeNotice = "activated";
+      state.freezeNotice = spendEnergy ? "energy-activated" : "activated";
       state.freezeNoticeTimer = 0;
     }
   }
@@ -270,10 +293,12 @@ export class Game {
     if (this.state.mode === "won") {
       this.statusElement.textContent = this.state.level === 1
         ? "Level 1 clear! Level 2 is unlocked. Continue or restart the level."
-        : "Level 2 complete! You mastered the pressure lap. Press R to race again.";
+        : this.state.level === 2
+          ? "Level 2 clear! Level 3 is unlocked. Continue or restart the level."
+          : "Level 3 complete! You mastered the tempo circuit. Press R to race again.";
     } else if (this.state.mode === "lost") {
       this.statusElement.textContent = this.state.lossReason === "time"
-        ? "Time is up! Restart the pressure lap and try a quicker route."
+        ? `Time is up! Restart Level ${this.state.level} and plan a quicker route.`
         : `Level over — ${this.state.maxCollisions} crashes. Press R or Restart Level to try again.`;
     } else if (this.state.mode === "paused") {
       this.statusElement.textContent = "Paused — press Esc or P to resume.";
@@ -282,11 +307,13 @@ export class Game {
         ? "Crash! Time freeze continues; collision shield active."
         : "Crash! Brief collision shield active.";
     } else if (this.state.freezeActive) {
-      this.statusElement.textContent = "Time freeze active! Obstacles are stopped; keep driving.";
+      this.statusElement.textContent = this.state.freezeNotice === "energy-activated"
+        ? "Bonus energy spent! Time Freeze is active; use the opening."
+        : "Time freeze active! Obstacles are stopped; keep driving.";
     } else if (this.state.lapNoticeTimer > 0) {
-      this.statusElement.textContent = "Lap started! Complete the circuit and cross the checkered finish.";
+      this.statusElement.textContent = this.state.lapNoticeText;
     } else if (this.state.collectNoticeTimer > 0) {
-      this.statusElement.textContent = "Chrono shard collected! +100 points.";
+      this.statusElement.textContent = this.state.collectNoticeText;
     } else if (this.state.boundaryNoticeTimer > 0) {
       this.statusElement.textContent = "Track edge! Speed reduced; stay on the asphalt.";
     } else if (this.state.freezeNotice === "expired" && this.state.freezeNoticeTimer > 0) {
@@ -296,7 +323,9 @@ export class Game {
     } else if (this.state.spawnNoticeTimer > 0) {
       this.statusElement.textContent = `New ${this.state.spawnNotice} entering the track — watch ahead.`;
     } else if (this.state.level === 2) {
-      this.statusElement.textContent = `Level 2: thread the blockers. ${this.state.maxCollisions} crashes or ${this.state.timeLimit} seconds ends the run.`;
+      this.statusElement.textContent = `Level 2: wait for a safe gap and freeze at the right moment. ${this.state.maxCollisions} crashes or ${this.state.timeLimit} seconds ends the run.`;
+    } else if (this.state.level === 3) {
+      this.statusElement.textContent = `Level 3: collect ${this.state.requiredEnergyCells} energy cells, then finish the lap. ${this.state.maxCollisions} crashes or ${this.state.timeLimit} seconds ends the run.`;
     } else {
       this.statusElement.textContent = "Complete one circuit; freeze hazards with Space. Three crashes ends the level.";
     }
@@ -307,18 +336,21 @@ export class Game {
       this.levelLabel.textContent = `LEVEL ${this.state.level} · ${this.state.levelName}`;
     }
     if (this.levelNote) {
-      this.levelNote.textContent = this.state.level === 1
-        ? "Complete one circuit, freeze hazards, and reach the checkered finish."
-        : "Thread six fast blockers through tight gaps before the timer runs out.";
+      const levelNotes = {
+        1: "Complete one circuit, freeze hazards, and reach the checkered finish.",
+        2: "Wait for the tight gate to open, then freeze and weave through the remaining blockers.",
+        3: `Collect ${this.state.requiredEnergyCells} energy cells and time your freezes through rotating barriers and alternating gates.`,
+      };
+      this.levelNote.textContent = levelNotes[this.state.level];
     }
     if (this.nextLevelButton) {
-      this.nextLevelButton.hidden = !(this.state.level === 1 && this.state.mode === "won");
+      this.nextLevelButton.hidden = !(this.state.level < 3 && this.state.mode === "won");
     }
   }
 
   advanceToNextLevel() {
-    if (this.state.level === 1 && this.state.mode === "won") {
-      this.startLevel(2);
+    if (this.state.level < 3 && this.state.mode === "won") {
+      this.startLevel(this.state.level + 1);
     }
   }
 

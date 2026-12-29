@@ -136,9 +136,9 @@ export function createLevelTwoObstacles() {
     {
       id: 3,
       kind: "slider",
-      x: 650,
+      x: 700,
       y: 64,
-      baseX: 650,
+      baseX: 700,
       baseY: 92,
       axis: "y",
       range: 28,
@@ -195,6 +195,99 @@ export function createLevelTwoObstacles() {
       width: 12,
       height: 28,
       radius: 22,
+      spawnRemaining: 0,
+    },
+  ];
+}
+
+export function createLevelThreeObstacles() {
+  return [
+    {
+      id: 1,
+      kind: "movingGate",
+      x: 400,
+      y: 64,
+      baseX: 400,
+      baseY: 92,
+      axis: "y",
+      range: 28,
+      frequency: 1.1,
+      phase: -Math.PI / 2,
+      width: 30,
+      height: 8,
+      radius: 20,
+      spawnRemaining: 0,
+    },
+    {
+      id: 2,
+      kind: "movingGate",
+      x: 400,
+      y: 120,
+      baseX: 400,
+      baseY: 92,
+      axis: "y",
+      range: 28,
+      frequency: 1.1,
+      phase: Math.PI / 2,
+      width: 30,
+      height: 8,
+      radius: 20,
+      spawnRemaining: 0,
+    },
+    {
+      id: 3,
+      kind: "rotatingBarrier",
+      x: 650,
+      y: 65,
+      angle: 0,
+      angularSpeed: 1.6,
+      width: 48,
+      height: 6,
+      radius: 27,
+      spawnRemaining: 0,
+    },
+    {
+      id: 4,
+      kind: "movingGate",
+      x: 790,
+      y: 280,
+      baseX: 830,
+      baseY: 280,
+      axis: "x",
+      range: 40,
+      frequency: 1.25,
+      phase: -Math.PI / 2,
+      width: 8,
+      height: 30,
+      radius: 22,
+      spawnRemaining: 0,
+    },
+    {
+      id: 5,
+      kind: "movingGate",
+      x: 870,
+      y: 280,
+      baseX: 830,
+      baseY: 280,
+      axis: "x",
+      range: 40,
+      frequency: 1.25,
+      phase: Math.PI / 2,
+      width: 8,
+      height: 30,
+      radius: 22,
+      spawnRemaining: 0,
+    },
+    {
+      id: 6,
+      kind: "rotatingBarrier",
+      x: 560,
+      y: 476,
+      angle: 0,
+      angularSpeed: -1.7,
+      width: 48,
+      height: 6,
+      radius: 27,
       spawnRemaining: 0,
     },
   ];
@@ -274,7 +367,7 @@ function moveObstacle(hazard, obstacleTime, delta) {
     return;
   }
 
-  if (hazard.kind === "slider") {
+  if (hazard.kind === "slider" || hazard.kind === "movingGate") {
     hazard[hazard.axis === "x" ? "x" : "y"] = hazard[hazard.axis === "x" ? "baseX" : "baseY"]
       + Math.sin(obstacleTime * hazard.frequency + hazard.phase) * hazard.range;
     return;

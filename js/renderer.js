@@ -542,23 +542,24 @@ export class Renderer {
         continue;
       }
 
+      const isEnergy = collectible.type === "energy";
       const bob = Math.sin(state.elapsed * 3 + collectible.phase) * 2.2;
       context.save();
       context.translate(collectible.x, collectible.y + bob);
       context.rotate(Math.sin(state.elapsed * 1.5 + collectible.phase) * 0.16);
-      context.shadowColor = "#74efff";
+      context.shadowColor = isEnergy ? "#ffc65e" : "#74efff";
       context.shadowBlur = 12;
 
-      context.strokeStyle = "rgb(197 251 255 / 80%)";
+      context.strokeStyle = isEnergy ? "rgb(255 227 160 / 85%)" : "rgb(197 251 255 / 80%)";
       context.lineWidth = 1.5;
       context.beginPath();
       context.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2);
       context.stroke();
 
       const gem = context.createLinearGradient(-9, -11, 9, 11);
-      gem.addColorStop(0, "#e5ffff");
-      gem.addColorStop(0.42, "#75ebf6");
-      gem.addColorStop(1, "#3288cf");
+      gem.addColorStop(0, isEnergy ? "#fff6d5" : "#e5ffff");
+      gem.addColorStop(0.42, isEnergy ? "#ffd46a" : "#75ebf6");
+      gem.addColorStop(1, isEnergy ? "#d76b32" : "#3288cf");
       context.fillStyle = gem;
       context.beginPath();
       context.moveTo(0, -12);
@@ -569,19 +570,28 @@ export class Renderer {
       context.lineTo(-9, -4);
       context.closePath();
       context.fill();
-      context.strokeStyle = "#efffff";
+      context.strokeStyle = isEnergy ? "#fff2c2" : "#efffff";
       context.lineWidth = 1.5;
       context.stroke();
 
       context.shadowBlur = 0;
-      context.strokeStyle = "rgb(255 255 255 / 75%)";
+      context.strokeStyle = isEnergy ? "rgb(255 255 255 / 90%)" : "rgb(255 255 255 / 75%)";
       context.lineWidth = 1;
       context.beginPath();
-      context.moveTo(0, -8);
-      context.lineTo(0, 7);
-      context.moveTo(-5, -2);
-      context.lineTo(0, 2);
-      context.lineTo(5, -2);
+      if (isEnergy) {
+        context.moveTo(2, -8);
+        context.lineTo(-3, 0);
+        context.lineTo(1, 0);
+        context.lineTo(-2, 8);
+        context.lineTo(5, -2);
+        context.lineTo(1, -2);
+      } else {
+        context.moveTo(0, -8);
+        context.lineTo(0, 7);
+        context.moveTo(-5, -2);
+        context.lineTo(0, 2);
+        context.lineTo(5, -2);
+      }
       context.stroke();
 
       if (collectible.spawnRemaining > 0) {
@@ -608,6 +618,8 @@ export class Renderer {
         this.drawRotatingBarrier(context, hazard, state.freezeActive);
       } else if (hazard.kind === "slider") {
         this.drawSlider(context, hazard, state.freezeActive);
+      } else if (hazard.kind === "movingGate") {
+        this.drawMovingGate(context, hazard, state.freezeActive);
       } else {
         this.drawPatrol(context, hazard, state);
       }
@@ -708,6 +720,34 @@ export class Renderer {
     context.restore();
   }
 
+  drawMovingGate(context, hazard, frozen) {
+    context.save();
+    context.translate(hazard.x, hazard.y);
+    context.shadowColor = frozen ? "#8cefff" : "#ff9f4d";
+    context.shadowBlur = frozen ? 17 : 9;
+    drawStripedPanel(
+      context,
+      hazard.width,
+      hazard.height,
+      frozen ? "#72dcec" : "#d96f3d",
+      frozen ? "#edfdff" : "#ffe18a",
+      frozen ? "#f5feff" : "#fff0ce",
+    );
+    context.shadowBlur = 0;
+    context.fillStyle = frozen ? "#f4feff" : "#fff5d8";
+    const alongX = hazard.width >= hazard.height;
+    for (const direction of [-1, 1]) {
+      context.beginPath();
+      if (alongX) {
+        context.arc(direction * (hazard.width / 2 - 3), 0, Math.min(2.5, hazard.height / 3), 0, Math.PI * 2);
+      } else {
+        context.arc(0, direction * (hazard.height / 2 - 3), Math.min(2.5, hazard.width / 3), 0, Math.PI * 2);
+      }
+      context.fill();
+    }
+    context.restore();
+  }
+
   drawPatrol(context, hazard, state) {
     const frozen = state.freezeActive;
     const orbitAngle = state.obstacleTime * 3.5 + hazard.id;
@@ -766,7 +806,10 @@ export class Renderer {
       68,
     );
     context.fillStyle = state.freezeActive ? "#78d8f3" : "#d8e6ef";
-    context.fillText(`SHARDS ${state.itemsCollected}  ·  SCORE ${state.score}`, 42, 88);
+    const pickupText = state.level === 3
+      ? `CELLS ${state.energyCellsCollected}/${state.requiredEnergyCells}  ·  ENERGY ${state.energyCharges}  ·  ${state.score} PTS`
+      : `SHARDS ${state.itemsCollected}  ·  SCORE ${state.score}`;
+    context.fillText(pickupText, 42, 88);
     this.drawFreezeMeter(context, state);
 
     if (state.collisionFlash > 0 && state.mode === "running") {
@@ -777,10 +820,10 @@ export class Renderer {
     } else if (state.mode === "won") {
       this.drawOverlay(
         context,
-        state.level === 1 ? "LEVEL 1 CLEAR!" : "LEVEL 2 COMPLETE!",
-        state.level === 1
-          ? "The pressure lap is unlocked — select Next Level"
-          : "You mastered the pressure lap. Press R to race again",
+        `LEVEL ${state.level} CLEAR!`,
+        state.level < 3
+          ? `Level ${state.level + 1} is unlocked — select Next Level`
+          : "You mastered the tempo circuit. Press R to race again",
       );
     } else if (state.mode === "lost") {
       this.drawOverlay(
