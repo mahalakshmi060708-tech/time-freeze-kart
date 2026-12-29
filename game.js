@@ -295,11 +295,17 @@ export class Game {
         ? "Level 1 clear! Level 2 is unlocked. Continue or restart the level."
         : this.state.level === 2
           ? "Level 2 clear! Level 3 is unlocked. Continue or restart the level."
-          : "Level 3 complete! You mastered the tempo circuit. Press R to race again.";
+          : this.state.level === 3
+            ? "Level 3 clear! The final gauntlet is unlocked. Continue or restart the level."
+            : "Champion! You conquered the final gauntlet. Press R to race again.";
     } else if (this.state.mode === "lost") {
       this.statusElement.textContent = this.state.lossReason === "time"
-        ? `Time is up! Restart Level ${this.state.level} and plan a quicker route.`
-        : `Level over — ${this.state.maxCollisions} crashes. Press R or Restart Level to try again.`;
+        ? this.state.level === 4
+          ? "Final run failed — time is up. Restart and manage your freezes more carefully."
+          : `Time is up! Restart Level ${this.state.level} and plan a quicker route.`
+        : this.state.level === 4
+          ? `Final run failed — ${this.state.maxCollisions} crashes. Restart to try again.`
+          : `Level over — ${this.state.maxCollisions} crashes. Press R or Restart Level to try again.`;
     } else if (this.state.mode === "paused") {
       this.statusElement.textContent = "Paused — press Esc or P to resume.";
     } else if (this.state.collisionNoticeTimer > 0) {
@@ -326,6 +332,8 @@ export class Game {
       this.statusElement.textContent = `Level 2: wait for a safe gap and freeze at the right moment. ${this.state.maxCollisions} crashes or ${this.state.timeLimit} seconds ends the run.`;
     } else if (this.state.level === 3) {
       this.statusElement.textContent = `Level 3: collect ${this.state.requiredEnergyCells} energy cells, then finish the lap. ${this.state.maxCollisions} crashes or ${this.state.timeLimit} seconds ends the run.`;
+    } else if (this.state.level === 4) {
+      this.statusElement.textContent = `Final gauntlet: collect ${this.state.requiredEnergyCells} cells, ration your bonus freeze, and reach the finish. ${this.state.maxCollisions} crashes or ${this.state.timeLimit} seconds ends the run.`;
     } else {
       this.statusElement.textContent = "Complete one circuit; freeze hazards with Space. Three crashes ends the level.";
     }
@@ -340,16 +348,17 @@ export class Game {
         1: "Complete one circuit, freeze hazards, and reach the checkered finish.",
         2: "Wait for the tight gate to open, then freeze and weave through the remaining blockers.",
         3: `Collect ${this.state.requiredEnergyCells} energy cells and time your freezes through rotating barriers and alternating gates.`,
+        4: `Collect ${this.state.requiredEnergyCells} cells; save your single bonus charge for the faster gate and rotor combinations.`,
       };
       this.levelNote.textContent = levelNotes[this.state.level];
     }
     if (this.nextLevelButton) {
-      this.nextLevelButton.hidden = !(this.state.level < 3 && this.state.mode === "won");
+      this.nextLevelButton.hidden = !(this.state.level < 4 && this.state.mode === "won");
     }
   }
 
   advanceToNextLevel() {
-    if (this.state.level < 3 && this.state.mode === "won") {
+    if (this.state.level < 4 && this.state.mode === "won") {
       this.startLevel(this.state.level + 1);
     }
   }

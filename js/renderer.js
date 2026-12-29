@@ -806,7 +806,7 @@ export class Renderer {
       68,
     );
     context.fillStyle = state.freezeActive ? "#78d8f3" : "#d8e6ef";
-    const pickupText = state.level === 3
+    const pickupText = state.level >= 3
       ? `CELLS ${state.energyCellsCollected}/${state.requiredEnergyCells}  ·  ENERGY ${state.energyCharges}  ·  ${state.score} PTS`
       : `SHARDS ${state.itemsCollected}  ·  SCORE ${state.score}`;
     context.fillText(pickupText, 42, 88);
@@ -820,17 +820,21 @@ export class Renderer {
     } else if (state.mode === "won") {
       this.drawOverlay(
         context,
-        `LEVEL ${state.level} CLEAR!`,
-        state.level < 3
+        state.level === 4 ? "CHAMPION!" : `LEVEL ${state.level} CLEAR!`,
+        state.level === 4
+          ? "Final gauntlet conquered. Press R to race again"
+          : state.level < 4
           ? `Level ${state.level + 1} is unlocked — select Next Level`
           : "You mastered the tempo circuit. Press R to race again",
       );
     } else if (state.mode === "lost") {
       this.drawOverlay(
         context,
-        state.lossReason === "time" ? "TIME UP" : "CRASH LIMIT",
+        state.level === 4 ? "FINAL RUN FAILED" : state.lossReason === "time" ? "TIME UP" : "CRASH LIMIT",
         state.lossReason === "time"
-          ? "The blockers beat the clock. Press R to retry"
+          ? state.level === 4
+            ? "Time expired. Press R or Restart Level to retry"
+            : "The blockers beat the clock. Press R to retry"
           : `${state.maxCollisions} crashes. Press R or Restart Level to retry`,
       );
     }

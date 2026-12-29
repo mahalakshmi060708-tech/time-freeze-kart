@@ -2,6 +2,7 @@ import {
   createLevelOneObstacles,
   createLevelTwoObstacles,
   createLevelThreeObstacles,
+  createLevelFourObstacles,
   FIRST_OBSTACLE_SPAWN,
 } from "./obstacles.js";
 import { createCollectibles } from "./collectibles.js";
@@ -41,6 +42,17 @@ const LEVEL_CONFIGS = {
     requiredEnergyCells: 2,
     maxEnergyCharges: 2,
     createObstacles: createLevelThreeObstacles,
+  },
+  4: {
+    name: "FINAL GAUNTLET",
+    freezeDuration: 1.8,
+    freezeCooldown: 8.5,
+    maxCollisions: 2,
+    timeLimit: 150,
+    maxSpeed: 185,
+    requiredEnergyCells: 3,
+    maxEnergyCharges: 1,
+    createObstacles: createLevelFourObstacles,
   },
 };
 

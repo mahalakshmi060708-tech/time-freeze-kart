@@ -1,4 +1,16 @@
 export function createCollectibles(level = 1) {
+  if (level === 4) {
+    return [
+      { id: 201, type: "energy", x: 300, y: 92, radius: 13, phase: 0.3, respawnDelay: 150, collected: false, respawnTimer: 0, spawnRemaining: 0 },
+      { id: 202, type: "energy", x: 830, y: 205, radius: 13, phase: 1.7, respawnDelay: 150, collected: false, respawnTimer: 0, spawnRemaining: 0 },
+      { id: 203, type: "energy", x: 620, y: 448, radius: 13, phase: 3.1, respawnDelay: 150, collected: false, respawnTimer: 0, spawnRemaining: 0 },
+      { id: 204, type: "energy", x: 136, y: 390, radius: 13, phase: 4.5, respawnDelay: 150, collected: false, respawnTimer: 0, spawnRemaining: 0 },
+      { id: 205, x: 260, y: 92, radius: 11, phase: 0.2, collected: false, respawnTimer: 0, spawnRemaining: 0 },
+      { id: 206, x: 700, y: 448, radius: 11, phase: 3.5, collected: false, respawnTimer: 0, spawnRemaining: 0 },
+      { id: 207, x: 136, y: 215, radius: 11, phase: 5.7, collected: false, respawnTimer: 0, spawnRemaining: 0 },
+    ];
+  }
+
   if (level === 3) {
     return [
       { id: 101, type: "energy", x: 300, y: 92, radius: 13, phase: 0.3, respawnDelay: 120, collected: false, respawnTimer: 0, spawnRemaining: 0 },
