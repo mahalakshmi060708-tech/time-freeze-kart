@@ -69,7 +69,7 @@ export class Game {
 
     if (!this.state.freezeActive) {
       for (const hazard of this.state.hazards) {
-        hazard.y = hazard.baseY + Math.sin(this.state.elapsed * 1.4 + hazard.phase) * 55;
+        hazard.y = hazard.baseY + Math.sin(this.state.elapsed * 1.4 + hazard.phase) * hazard.amplitude;
       }
     }
 
@@ -77,7 +77,7 @@ export class Game {
       if (circleHitsCircle(player, hazard)) {
         this.state.collisions += 1;
         this.state.collisionFlash = 0.65;
-        player.x = 180;
+        player.x = 136;
         player.y = 270;
         break;
       }

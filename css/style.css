@@ -13,18 +13,25 @@
 
 body {
   min-width: 320px;
-  min-height: 100vh;
+  height: 100svh;
+  min-height: 360px;
   margin: 0;
   display: grid;
   place-items: center;
-  padding: 28px;
+  overflow: hidden;
+  padding: clamp(10px, 2.5svh, 24px) clamp(12px, 3vw, 32px);
   background:
     radial-gradient(ellipse at 50% 0%, rgb(33 66 84 / 42%), transparent 58%),
     #101723;
 }
 
 .game-page {
-  width: min(100%, 1040px);
+  width: min(100%, 1040px, 110svh);
+  max-height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(6px, 1.4svh, 14px);
 }
 
 .game-heading,
@@ -36,7 +43,7 @@ body {
 }
 
 .game-heading {
-  margin-bottom: 18px;
+  margin-bottom: 0;
 }
 
 .eyebrow {
@@ -60,6 +67,9 @@ h1 {
 }
 
 .game-shell {
+  min-height: 0;
+  display: grid;
+  place-items: center;
   overflow: hidden;
   border: 1px solid #354354;
   border-radius: 14px;
@@ -70,7 +80,7 @@ h1 {
 canvas {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   aspect-ratio: 16 / 9;
 }
 
@@ -128,5 +138,38 @@ kbd {
 
   .controls-hint {
     justify-content: flex-start;
+  }
+}
+
+@media (max-height: 520px) {
+  body {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .heading-note {
+    display: none;
+  }
+
+  .game-page {
+    gap: 5px;
+  }
+
+  .eyebrow {
+    margin-bottom: 3px;
+    font-size: 0.62rem;
+  }
+
+  h1 {
+    font-size: clamp(1.35rem, 5vh, 2rem);
+  }
+
+  .game-footer p {
+    font-size: 0.76rem;
+  }
+
+  .controls-hint {
+    gap: 4px 10px;
+    margin: 4px 0;
   }
 }
