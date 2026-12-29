@@ -1,4 +1,8 @@
-import { createLevelOneObstacles, FIRST_OBSTACLE_SPAWN } from "./obstacles.js";
+import {
+  createLevelOneObstacles,
+  createLevelTwoObstacles,
+  FIRST_OBSTACLE_SPAWN,
+} from "./obstacles.js";
 import { createCollectibles } from "./collectibles.js";
 
 export const KART_START = Object.freeze({ x: 136, y: 270, angle: -Math.PI / 2 });
@@ -7,10 +11,39 @@ export const FREEZE_DURATION = 5;
 export const FREEZE_COOLDOWN = 2.5;
 export const MAX_LEVEL_COLLISIONS = 3;
 
-export function createGameState() {
+const LEVEL_CONFIGS = {
+  1: {
+    name: "FIRST LAP",
+    freezeDuration: FREEZE_DURATION,
+    freezeCooldown: FREEZE_COOLDOWN,
+    maxCollisions: MAX_LEVEL_COLLISIONS,
+    timeLimit: 0,
+    maxSpeed: 210,
+    createObstacles: createLevelOneObstacles,
+  },
+  2: {
+    name: "PRESSURE LAP",
+    freezeDuration: 2.5,
+    freezeCooldown: 4.5,
+    maxCollisions: 2,
+    timeLimit: 90,
+    maxSpeed: 190,
+    createObstacles: createLevelTwoObstacles,
+  },
+};
+
+export function createGameState(level = 1) {
+  const config = LEVEL_CONFIGS[level];
+  if (!config) {
+    throw new RangeError(`Unknown racing level: ${level}`);
+  }
+
   return {
     mode: "running",
-    level: 1,
+    level,
+    levelName: config.name,
+    timeLimit: config.timeLimit,
+    lossReason: "",
     elapsed: 0,
     obstacleTime: 0,
     obstacleSpawnTimer: FIRST_OBSTACLE_SPAWN,
@@ -25,7 +58,7 @@ export function createGameState() {
     lapStarted: false,
     lapNoticeTimer: 0,
     finishLine: FINISH_LINE,
-    maxCollisions: MAX_LEVEL_COLLISIONS,
+    maxCollisions: config.maxCollisions,
     obstacleSpawningEnabled: false,
     collectNoticeTimer: 0,
     itemsCollected: 0,
@@ -33,6 +66,8 @@ export function createGameState() {
     freezeActive: false,
     freezeRemaining: 0,
     freezeCooldownRemaining: 0,
+    freezeDuration: config.freezeDuration,
+    freezeCooldown: config.freezeCooldown,
     freezeNotice: "ready",
     freezeNoticeTimer: 0,
     player: {
@@ -42,7 +77,7 @@ export function createGameState() {
       hitboxWidth: 38,
       invulnerabilityRemaining: 0,
       speed: 0,
-      maxSpeed: 210,
+      maxSpeed: config.maxSpeed,
       reverseMaxSpeed: 90,
       acceleration: 360,
       reverseAcceleration: 210,
@@ -54,7 +89,7 @@ export function createGameState() {
       animationTime: 0,
       isMoving: false,
     },
-    hazards: createLevelOneObstacles(),
+    hazards: config.createObstacles(),
     collectibles: createCollectibles(),
   };
 }

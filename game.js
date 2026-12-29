@@ -8,8 +8,6 @@ import { createControls } from "./js/controls.js";
 import { updateObstacles } from "./js/obstacles.js";
 import {
   createGameState,
-  FREEZE_COOLDOWN,
-  FREEZE_DURATION,
   KART_START,
   togglePause,
 } from "./js/game-state.js";
@@ -18,18 +16,32 @@ import { Renderer } from "./js/renderer.js";
 const COLLISION_INVULNERABILITY = 1.5;
 
 export class Game {
-  constructor(canvas, statusElement, onError, restartButton = null) {
+  constructor(
+    canvas,
+    statusElement,
+    onError,
+    restartButton = null,
+    nextLevelButton = null,
+    levelLabel = null,
+    levelNote = null,
+  ) {
     this.statusElement = statusElement;
     this.onError = onError;
     this.state = createGameState();
     this.renderer = new Renderer(canvas);
     this.restartButton = restartButton;
+    this.nextLevelButton = nextLevelButton;
+    this.levelLabel = levelLabel;
+    this.levelNote = levelNote;
     this.handleRestart = () => this.restart();
+    this.handleNextLevel = () => this.advanceToNextLevel();
     this.controls = createControls(
       () => togglePause(this.state),
       this.handleRestart,
     );
     this.restartButton?.addEventListener("click", this.handleRestart);
+    this.nextLevelButton?.addEventListener("click", this.handleNextLevel);
+    this.updateLevelControls();
     this.previousTime = 0;
     this.frameId = 0;
     this.running = false;
@@ -76,6 +88,11 @@ export class Game {
     this.state.boundaryNoticeTimer = Math.max(0, this.state.boundaryNoticeTimer - delta);
     this.state.lapNoticeTimer = Math.max(0, this.state.lapNoticeTimer - delta);
     this.state.elapsed += delta;
+    if (this.state.timeLimit > 0 && this.state.elapsed >= this.state.timeLimit) {
+      this.state.mode = "lost";
+      this.state.lossReason = "time";
+      return;
+    }
     this.updateFreeze(input.activateFreeze, delta);
     const { player } = this.state;
     const previousPosition = { x: player.x, y: player.y };
@@ -168,6 +185,7 @@ export class Game {
         this.state.lapStarted = false;
         if (this.state.collisions >= this.state.maxCollisions) {
           this.state.mode = "lost";
+          this.state.lossReason = "collisions";
         }
         return true;
       });
@@ -224,7 +242,7 @@ export class Game {
       state.freezeRemaining = Math.max(0, state.freezeRemaining - delta);
       if (state.freezeRemaining === 0) {
         state.freezeActive = false;
-        state.freezeCooldownRemaining = FREEZE_COOLDOWN;
+        state.freezeCooldownRemaining = state.freezeCooldown;
         state.freezeNotice = "expired";
         state.freezeNoticeTimer = 2.4;
       }
@@ -241,17 +259,22 @@ export class Game {
 
     if (activate && state.freezeCooldownRemaining === 0) {
       state.freezeActive = true;
-      state.freezeRemaining = FREEZE_DURATION;
+      state.freezeRemaining = state.freezeDuration;
       state.freezeNotice = "activated";
       state.freezeNoticeTimer = 0;
     }
   }
 
   updateStatus() {
+    this.updateLevelControls();
     if (this.state.mode === "won") {
-      this.statusElement.textContent = "Level complete! You reached the finish safely. Press R or Restart Level to race again.";
+      this.statusElement.textContent = this.state.level === 1
+        ? "Level 1 clear! Level 2 is unlocked. Continue or restart the level."
+        : "Level 2 complete! You mastered the pressure lap. Press R to race again.";
     } else if (this.state.mode === "lost") {
-      this.statusElement.textContent = "Level over — three crashes. Press R or Restart Level to try again.";
+      this.statusElement.textContent = this.state.lossReason === "time"
+        ? "Time is up! Restart the pressure lap and try a quicker route."
+        : `Level over — ${this.state.maxCollisions} crashes. Press R or Restart Level to try again.`;
     } else if (this.state.mode === "paused") {
       this.statusElement.textContent = "Paused — press Esc or P to resume.";
     } else if (this.state.collisionNoticeTimer > 0) {
@@ -272,15 +295,41 @@ export class Game {
       this.statusElement.textContent = `Time freeze recharging — ${Math.ceil(this.state.freezeCooldownRemaining)}s until ready.`;
     } else if (this.state.spawnNoticeTimer > 0) {
       this.statusElement.textContent = `New ${this.state.spawnNotice} entering the track — watch ahead.`;
+    } else if (this.state.level === 2) {
+      this.statusElement.textContent = `Level 2: thread the blockers. ${this.state.maxCollisions} crashes or ${this.state.timeLimit} seconds ends the run.`;
     } else {
       this.statusElement.textContent = "Complete one circuit; freeze hazards with Space. Three crashes ends the level.";
     }
   }
 
-  restart() {
-    this.state = createGameState();
+  updateLevelControls() {
+    if (this.levelLabel) {
+      this.levelLabel.textContent = `LEVEL ${this.state.level} · ${this.state.levelName}`;
+    }
+    if (this.levelNote) {
+      this.levelNote.textContent = this.state.level === 1
+        ? "Complete one circuit, freeze hazards, and reach the checkered finish."
+        : "Thread six fast blockers through tight gaps before the timer runs out.";
+    }
+    if (this.nextLevelButton) {
+      this.nextLevelButton.hidden = !(this.state.level === 1 && this.state.mode === "won");
+    }
+  }
+
+  advanceToNextLevel() {
+    if (this.state.level === 1 && this.state.mode === "won") {
+      this.startLevel(2);
+    }
+  }
+
+  startLevel(level) {
+    this.state = createGameState(level);
     this.previousTime = 0;
     this.updateStatus();
+  }
+
+  restart() {
+    this.startLevel(this.state.level);
   }
 
   stop() {
@@ -288,6 +337,7 @@ export class Game {
     cancelAnimationFrame(this.frameId);
     this.controls.destroy();
     this.restartButton?.removeEventListener("click", this.handleRestart);
+    this.nextLevelButton?.removeEventListener("click", this.handleNextLevel);
     this.renderer.destroy();
   }
 }

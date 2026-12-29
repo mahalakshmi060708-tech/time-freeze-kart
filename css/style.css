@@ -101,7 +101,7 @@ canvas {
   margin: 8px 0;
 }
 
-#restart-level {
+.game-action-button {
   flex: none;
   padding: 8px 12px;
   border: 1px solid #58776f;
@@ -114,11 +114,11 @@ canvas {
   cursor: pointer;
 }
 
-#restart-level:hover {
+.game-action-button:hover {
   background: #2b504a;
 }
 
-#restart-level:focus-visible {
+.game-action-button:focus-visible {
   outline: 2px solid #70e0c2;
   outline-offset: 2px;
 }

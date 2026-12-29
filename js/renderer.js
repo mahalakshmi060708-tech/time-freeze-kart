@@ -1,5 +1,3 @@
-import { FREEZE_COOLDOWN, FREEZE_DURATION } from "./game-state.js";
-
 const WORLD_WIDTH = 960;
 const WORLD_HEIGHT = 540;
 
@@ -749,7 +747,10 @@ export class Renderer {
     context.fill();
     context.fillStyle = "#f3f6fb";
     context.font = "700 15px system-ui, sans-serif";
-    context.fillText(`TIME  ${state.elapsed.toFixed(1)}s`, 42, 46);
+    const timeLabel = state.timeLimit > 0
+      ? `LEFT  ${Math.max(0, state.timeLimit - state.elapsed).toFixed(1)}s`
+      : `TIME  ${state.elapsed.toFixed(1)}s`;
+    context.fillText(`L${state.level}  ${timeLabel}`, 42, 46);
     context.textAlign = "right";
     context.fillText(
       `${state.player.speed < 0 ? "REV" : "SPD"}  ${Math.round(Math.abs(state.player.speed))}`,
@@ -774,9 +775,21 @@ export class Renderer {
     if (state.mode === "paused") {
       this.drawOverlay(context, "PAUSED", "Press Esc or P to continue");
     } else if (state.mode === "won") {
-      this.drawOverlay(context, "LEVEL COMPLETE!", "One safe lap! Press R or Restart Level to race again");
+      this.drawOverlay(
+        context,
+        state.level === 1 ? "LEVEL 1 CLEAR!" : "LEVEL 2 COMPLETE!",
+        state.level === 1
+          ? "The pressure lap is unlocked — select Next Level"
+          : "You mastered the pressure lap. Press R to race again",
+      );
     } else if (state.mode === "lost") {
-      this.drawOverlay(context, "LEVEL OVER", "Three crashes. Press R or Restart Level to try again");
+      this.drawOverlay(
+        context,
+        state.lossReason === "time" ? "TIME UP" : "CRASH LIMIT",
+        state.lossReason === "time"
+          ? "The blockers beat the clock. Press R to retry"
+          : `${state.maxCollisions} crashes. Press R or Restart Level to retry`,
+      );
     }
   }
 
@@ -799,11 +812,11 @@ export class Renderer {
     let color = "#70e0c2";
     if (state.freezeActive) {
       label = `FROZEN  ${state.freezeRemaining.toFixed(1)}s`;
-      amount = state.freezeRemaining / FREEZE_DURATION;
+      amount = state.freezeRemaining / state.freezeDuration;
       color = "#78d8f3";
     } else if (state.freezeCooldownRemaining > 0) {
       label = `RECHARGE  ${Math.ceil(state.freezeCooldownRemaining)}s`;
-      amount = 1 - state.freezeCooldownRemaining / FREEZE_COOLDOWN;
+      amount = 1 - state.freezeCooldownRemaining / state.freezeCooldown;
       color = "#f4c66a";
     }
 

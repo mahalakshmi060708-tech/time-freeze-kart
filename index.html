@@ -12,10 +12,10 @@
     <main class="game-page">
       <header class="game-heading">
         <div>
-          <p class="eyebrow">PHASE 9 · FIRST LAP</p>
+          <p class="eyebrow" id="level-label">LEVEL 1 · FIRST LAP</p>
           <h1>Time Freeze Kart</h1>
         </div>
-        <p class="heading-note">Complete one circuit, freeze hazards, and reach the checkered finish.</p>
+        <p class="heading-note" id="level-note">Complete one circuit, freeze hazards, and reach the checkered finish.</p>
       </header>
 
       <section class="game-shell" aria-label="Time Freeze Kart game">
@@ -27,13 +27,14 @@
       <div class="game-footer">
         <div class="game-status-actions">
           <p id="game-status" role="status" aria-live="polite">Starting level…</p>
-          <button id="restart-level" type="button">Restart level</button>
+          <button id="restart-level" class="game-action-button" type="button">Restart level</button>
+          <button id="next-level" class="game-action-button" type="button" hidden>Next level</button>
         </div>
         <p class="controls-hint">
           <span><kbd>↑</kbd>/<kbd>W</kbd> accelerate</span>
           <span><kbd>↓</kbd>/<kbd>S</kbd> brake / reverse</span>
           <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> steer</span>
-          <span><kbd>Space</kbd> freeze (5s)</span>
+          <span><kbd>Space</kbd> time freeze</span>
           <span><kbd>R</kbd> restart</span>
           <span><kbd>Esc</kbd> pause</span>
         </p>

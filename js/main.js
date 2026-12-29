@@ -3,6 +3,9 @@ import { Game } from "../game.js";
 const canvas = document.querySelector("#game-canvas");
 const statusElement = document.querySelector("#game-status");
 const restartButton = document.querySelector("#restart-level");
+const nextLevelButton = document.querySelector("#next-level");
+const levelLabel = document.querySelector("#level-label");
+const levelNote = document.querySelector("#level-note");
 
 function showError(error) {
   console.error("Time Freeze Kart failed to start:", error);
@@ -12,11 +15,20 @@ function showError(error) {
   }
 }
 
-if (!(canvas instanceof HTMLCanvasElement) || !statusElement || !restartButton) {
-  showError(new Error("The game canvas, status display, or restart button is missing from the page."));
+if (!(canvas instanceof HTMLCanvasElement) || !statusElement || !restartButton || !nextLevelButton
+  || !levelLabel || !levelNote) {
+  showError(new Error("A required game canvas, level display, or control is missing from the page."));
 } else {
   try {
-    const game = new Game(canvas, statusElement, showError, restartButton);
+    const game = new Game(
+      canvas,
+      statusElement,
+      showError,
+      restartButton,
+      nextLevelButton,
+      levelLabel,
+      levelNote,
+    );
     game.start();
   } catch (error) {
     showError(error);
