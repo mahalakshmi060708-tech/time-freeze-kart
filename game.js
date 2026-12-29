@@ -25,6 +25,11 @@ import {
   loadScoring,
   recordRunResult,
 } from "./js/scoring.js";
+import {
+  loadCompletedChallenges,
+  recordChallengeCompletions,
+  SPEED_ZONES,
+} from "./js/challenges.js";
 import { Renderer } from "./js/renderer.js";
 
 const COLLISION_INVULNERABILITY = 1.5;
@@ -44,6 +49,7 @@ export class Game {
     this.onError = onError;
     this.progress = loadProgress(TOTAL_LEVELS);
     this.scoring = loadScoring();
+    this.completedChallenges = loadCompletedChallenges();
     this.levelCompletedHandled = false;
     this.wasRunningBeforeLevelSelect = false;
     this.state = createGameState(1);
@@ -163,7 +169,8 @@ export class Game {
       if (player.speed < 0) {
         player.speed = Math.min(0, player.speed + player.braking * delta);
       } else {
-        player.speed = Math.min(player.maxSpeed, player.speed + player.acceleration * delta);
+        const boostFactor = this.state.speedBoostTimer > 0 ? 1.32 : 1;
+        player.speed = Math.min(player.maxSpeed * boostFactor, player.speed + player.acceleration * boostFactor * delta);
       }
     } else if (input.throttle < 0) {
       if (player.speed > 0) {
@@ -222,13 +229,25 @@ export class Game {
       this.state.boundaryNoticeTimer = Math.max(this.state.boundaryNoticeTimer, 0.8);
     }
 
+    if (this.state.speedBoostTimer > 0) {
+      this.state.speedBoostTimer = Math.max(0, this.state.speedBoostTimer - delta);
+    }
+    for (const zone of SPEED_ZONES) {
+      const dx = player.x - zone.x;
+      const dy = player.y - zone.y;
+      if (dx * dx + dy * dy <= zone.radius * zone.radius && this.state.speedBoostTimer <= 0.2) {
+        this.state.speedBoostTimer = zone.duration;
+        this.state.speedZonesHit += 1;
+      }
+    }
+
     if (!this.state.freezeActive) {
       if (this.state.obstacleResumeScale < 1) {
         this.state.obstacleResumeScale = Math.min(1, this.state.obstacleResumeScale + delta * 1.05);
       }
       updateObstacles(
         this.state,
-        delta * this.state.obstacleResumeScale,
+        delta * this.state.obstacleResumeScale * 0.72,
         this.state.obstacleSpawningEnabled,
       );
     }
@@ -318,7 +337,10 @@ export class Game {
           this.progress.completedLevels.length,
         );
         this.scoring = result.scoring;
-        this.state.score = result.breakdown.total;
+        const challengeResult = recordChallengeCompletions(this.completedChallenges, this.state);
+        this.completedChallenges = challengeResult.completedIds;
+        this.state.lastChallengesBonus = challengeResult.bonusTotal;
+        this.state.score = result.breakdown.total + challengeResult.bonusTotal;
         this.state.lastScoreBreakdown = result.breakdown;
         this.state.lastNewBest = result.isNewBest;
         this.state.lastUnlockedAchievements = result.newlyUnlockedAchievements;
@@ -667,11 +689,18 @@ export class Game {
       sc.win.hidden = levelsOpen || this.state.mode !== "won";
       if (this.state.mode === "won") {
         const b = this.state.lastScoreBreakdown;
+        const campaignDone = this.progress.completedLevels.length >= TOTAL_LEVELS;
         if (sc.winEyebrow) {
-          sc.winEyebrow.textContent = `LEVEL ${this.state.level} CLEAR`;
+          sc.winEyebrow.textContent = campaignDone
+            ? "ALL 4 LEVELS MASTERED"
+            : `LEVEL ${this.state.level} CLEAR`;
         }
         if (sc.winTitle) {
-          sc.winTitle.textContent = this.state.level < TOTAL_LEVELS ? "Finish Line Reached!" : "All Circuits Mastered!";
+          sc.winTitle.textContent = campaignDone
+            ? "Campaign Complete!"
+            : this.state.level < TOTAL_LEVELS
+              ? "Finish Line Reached!"
+              : "Final Circuit Cleared!";
         }
         if (sc.winSummary) {
           sc.winSummary.textContent = b

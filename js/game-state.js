@@ -8,9 +8,9 @@ import { createCollectibles } from "./collectibles.js";
 
 export const KART_START = Object.freeze({ x: 136, y: 270, angle: -Math.PI / 2 });
 export const FINISH_LINE = Object.freeze({ x: 136, y: 250, halfWidth: 48, width: 108 });
-export const FREEZE_DURATION = 5;
-export const FREEZE_COOLDOWN = 2.5;
-export const MAX_LEVEL_COLLISIONS = 3;
+export const FREEZE_DURATION = 6.5;
+export const FREEZE_COOLDOWN = 2.0;
+export const MAX_LEVEL_COLLISIONS = 5;
 
 export const LEVEL_CONFIGS = {
   1: {
@@ -26,31 +26,31 @@ export const LEVEL_CONFIGS = {
   2: {
     name: "PRESSURE LAP",
     note: "Wait for the tight gate to open, then freeze and weave through the remaining blockers.",
-    freezeDuration: 2.5,
-    freezeCooldown: 4.5,
-    maxCollisions: 2,
-    timeLimit: 90,
-    maxSpeed: 190,
+    freezeDuration: 5.5,
+    freezeCooldown: 2.5,
+    maxCollisions: 4,
+    timeLimit: 120,
+    maxSpeed: 200,
     createObstacles: createLevelTwoObstacles,
   },
   3: {
     name: "CHRONO GAUNTLET",
     note: "Rotating barriers and patrols fill the circuit. Time your freezes carefully.",
-    freezeDuration: 2.5,
-    freezeCooldown: 5,
-    maxCollisions: 2,
-    timeLimit: 75,
+    freezeDuration: 5.0,
+    freezeCooldown: 3.0,
+    maxCollisions: 4,
+    timeLimit: 120,
     maxSpeed: 205,
     createObstacles: createInitialObstacles,
   },
   4: {
     name: "FINAL CIRCUIT",
-    note: "Maximum pressure: tight clock, short freeze, and full hazard traffic.",
-    freezeDuration: 2,
-    freezeCooldown: 5.5,
-    maxCollisions: 2,
-    timeLimit: 60,
-    maxSpeed: 220,
+    note: "Final challenge: coordinated hazards, checkpoints, and the checkered finish.",
+    freezeDuration: 4.5,
+    freezeCooldown: 3.0,
+    maxCollisions: 4,
+    timeLimit: 110,
+    maxSpeed: 215,
     createObstacles: createInitialObstacles,
   },
 };
@@ -112,6 +112,9 @@ export function createGameState(level = 1) {
     freezeChainCount: 0,
     obstacleResumeScale: 1,
     energyRecoveryNoticeTimer: 0,
+    speedBoostTimer: 0,
+    speedZonesHit: 0,
+    lastChallengesBonus: 0,
     freezeNotice: "ready",
     freezeNoticeTimer: 0,
     player: {
