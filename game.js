@@ -53,6 +53,18 @@ export class Game {
     this.levelLabel = levelLabel;
     this.levelNote = levelNote;
     this.levelSelectElements = levelSelectElements;
+    this.hud = {
+      level: document.querySelector("#hud-level"),
+      score: document.querySelector("#hud-score"),
+      timer: document.querySelector("#hud-timer"),
+      speed: document.querySelector("#hud-speed"),
+      lives: document.querySelector("#hud-lives"),
+      rewards: document.querySelector("#hud-rewards"),
+      freezeStatus: document.querySelector("#hud-freeze-status"),
+      freezeBar: document.querySelector("#hud-freeze-bar"),
+      obstacleStatus: document.querySelector("#hud-obstacle-status"),
+      lapBar: document.querySelector("#hud-lap-bar"),
+    };
     this.handleRestart = () => this.restart();
     this.handleNextLevel = () => this.advanceToNextLevel();
     this.handleOpenLevelSelect = () => this.openLevelSelect();
@@ -308,6 +320,7 @@ export class Game {
 
   updateStatus() {
     this.updateLevelControls();
+    this.updateHud();
     if (this.state.mode === "won") {
       const breakdown = this.state.lastScoreBreakdown;
       const scoreSummary = breakdown
@@ -347,6 +360,82 @@ export class Game {
       this.statusElement.textContent = `Level 2: wait for a safe gap and freeze at the right moment. ${this.state.maxCollisions} crashes or ${this.state.timeLimit} seconds ends the run.`;
     } else {
       this.statusElement.textContent = "Complete one circuit; freeze hazards with Space. Three crashes ends the level.";
+    }
+  }
+
+  updateHud() {
+    const hud = this.hud;
+    if (!hud) {
+      return;
+    }
+
+    const s = this.state;
+    if (hud.level) {
+      hud.level.textContent = `${s.level} · ${s.levelName}`;
+    }
+    if (hud.score) {
+      hud.score.textContent = String(s.score);
+    }
+    if (hud.timer) {
+      const displaySeconds = s.timeLimit > 0
+        ? Math.max(0, Math.ceil(s.timeLimit - s.elapsed))
+        : Math.floor(s.elapsed);
+      const mins = Math.floor(displaySeconds / 60);
+      const secs = String(displaySeconds % 60).padStart(2, "0");
+      hud.timer.textContent = s.timeLimit > 0 ? `${mins}:${secs} left` : `${mins}:${secs}`;
+      hud.timer.dataset.warning = String(s.timeLimit > 0 && displaySeconds <= 15);
+    }
+    if (hud.speed) {
+      hud.speed.textContent = `${Math.round(Math.abs(s.player.speed))} km/h`;
+    }
+    if (hud.lives) {
+      const remaining = Math.max(0, s.maxCollisions - s.collisions);
+      const lost = Math.max(0, s.maxCollisions - remaining);
+      hud.lives.textContent = `${"●".repeat(remaining)}${"○".repeat(lost)}`;
+      hud.lives.dataset.warning = String(remaining <= 1);
+    }
+    if (hud.rewards) {
+      const rewardCount = Object.keys(this.scoring?.rewards ?? {}).length;
+      hud.rewards.textContent = `${s.itemsCollected} shards · ${rewardCount}/${TOTAL_LEVELS}`;
+    }
+
+    if (hud.freezeStatus && hud.freezeBar) {
+      if (s.freezeActive) {
+        const pct = Math.max(0, Math.min(100, (s.freezeRemaining / s.freezeDuration) * 100));
+        hud.freezeStatus.dataset.state = "active";
+        hud.freezeStatus.textContent = `ACTIVE ${s.freezeRemaining.toFixed(1)}s`;
+        hud.freezeBar.dataset.state = "active";
+        hud.freezeBar.style.width = `${pct}%`;
+      } else if (s.freezeCooldownRemaining > 0) {
+        const pct = Math.max(0, Math.min(100, (1 - s.freezeCooldownRemaining / s.freezeCooldown) * 100));
+        hud.freezeStatus.dataset.state = "cooldown";
+        hud.freezeStatus.textContent = `COOL ${s.freezeCooldownRemaining.toFixed(1)}s`;
+        hud.freezeBar.dataset.state = "cooldown";
+        hud.freezeBar.style.width = `${pct}%`;
+      } else {
+        hud.freezeStatus.dataset.state = "ready";
+        hud.freezeStatus.textContent = "READY";
+        hud.freezeBar.dataset.state = "ready";
+        hud.freezeBar.style.width = "100%";
+      }
+    }
+
+    if (hud.obstacleStatus) {
+      hud.obstacleStatus.dataset.state = s.freezeActive ? "frozen" : "moving";
+      hud.obstacleStatus.textContent = s.freezeActive ? "FROZEN" : "MOVING";
+    }
+
+    if (hud.lapBar) {
+      let progressPct = 0;
+      if (s.mode === "won") {
+        progressPct = 100;
+      } else if (s.lapStarted) {
+        // Approximate clockwise progress around the rectangular track center (480, 270).
+        const angle = Math.atan2(s.player.y - 270, s.player.x - 480);
+        const normalized = ((angle + Math.PI) / (Math.PI * 2)) * 100;
+        progressPct = Math.max(8, Math.min(96, normalized));
+      }
+      hud.lapBar.style.width = `${progressPct}%`;
     }
   }
 

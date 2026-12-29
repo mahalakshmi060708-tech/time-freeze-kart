@@ -66,6 +66,115 @@ h1 {
   font-size: 0.9rem;
 }
 
+.race-hud {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #2e3e50;
+  border-radius: 12px;
+  background: rgb(18 27 39 / 90%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 28%);
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 3%);
+}
+
+.hud-wide {
+  grid-column: span 3;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hud-label {
+  color: #8da1b8;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.hud-value {
+  color: #f3f6fb;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-value[data-warning="true"] {
+  color: #ff9b8f;
+}
+
+.hud-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgb(112 224 194 / 16%);
+  color: #70e0c2;
+}
+
+.hud-pill[data-state="active"],
+.hud-pill[data-state="frozen"] {
+  background: rgb(96 205 255 / 22%);
+  color: #8be0ff;
+}
+
+.hud-pill[data-state="cooldown"] {
+  background: rgb(251 191 36 / 18%);
+  color: #fcd34d;
+}
+
+.hud-pill[data-state="moving"] {
+  background: rgb(248 113 113 / 18%);
+  color: #fca5a5;
+}
+
+.hud-bar {
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #233040;
+}
+
+.hud-bar-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  transition: width 80ms linear, background-color 150ms ease;
+}
+
+.hud-freeze-fill[data-state="ready"] {
+  background: #70e0c2;
+}
+
+.hud-freeze-fill[data-state="active"] {
+  background: #5fd4ff;
+}
+
+.hud-freeze-fill[data-state="cooldown"] {
+  background: #f5b942;
+}
+
+.hud-lap-fill {
+  width: 0%;
+  background: linear-gradient(90deg, #70e0c2, #5fd4ff);
+}
+
 .game-shell {
   position: relative;
   min-height: 0;
@@ -240,6 +349,14 @@ h1 {
 }
 
 @media (max-width: 650px) {
+  .race-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hud-wide {
+    grid-column: span 2;
+  }
+
   .level-grid {
     grid-template-columns: 1fr;
   }

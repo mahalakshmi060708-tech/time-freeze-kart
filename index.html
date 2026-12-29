@@ -18,6 +18,51 @@
         <p class="heading-note" id="level-note">Complete one circuit, freeze hazards, and reach the checkered finish.</p>
       </header>
 
+      <section class="race-hud" id="race-hud" aria-label="Race HUD">
+        <div class="hud-item hud-level">
+          <span class="hud-label">LEVEL</span>
+          <strong class="hud-value" id="hud-level">1 · FIRST LAP</strong>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <strong class="hud-value" id="hud-score">0</strong>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">TIMER</span>
+          <strong class="hud-value" id="hud-timer">00:00</strong>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">SPEED</span>
+          <strong class="hud-value" id="hud-speed">0</strong>
+        </div>
+        <div class="hud-item hud-lives">
+          <span class="hud-label">LIVES</span>
+          <strong class="hud-value" id="hud-lives">●●●</strong>
+        </div>
+        <div class="hud-item hud-rewards">
+          <span class="hud-label">REWARDS</span>
+          <strong class="hud-value" id="hud-rewards">0 shards</strong>
+        </div>
+        <div class="hud-item hud-wide">
+          <div class="hud-row">
+            <span class="hud-label">FREEZE ENERGY</span>
+            <span class="hud-pill" id="hud-freeze-status" data-state="ready">READY</span>
+          </div>
+          <div class="hud-bar" aria-hidden="true">
+            <div class="hud-bar-fill hud-freeze-fill" id="hud-freeze-bar" data-state="ready"></div>
+          </div>
+        </div>
+        <div class="hud-item hud-wide">
+          <div class="hud-row">
+            <span class="hud-label">LAP &amp; OBSTACLES</span>
+            <span class="hud-pill" id="hud-obstacle-status" data-state="moving">MOVING</span>
+          </div>
+          <div class="hud-bar" aria-hidden="true">
+            <div class="hud-bar-fill hud-lap-fill" id="hud-lap-bar"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="game-shell" aria-label="Time Freeze Kart game">
         <canvas id="game-canvas" width="960" height="540" aria-label="Kart racing game canvas">
           Your browser does not support HTML canvas.
