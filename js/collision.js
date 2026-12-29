@@ -62,16 +62,18 @@ function boxesIntersect(first, second) {
 
 function boxIntersectsRoundedRect(box, rectangle) {
   const radius = Math.min(rectangle.radius, rectangle.width / 2, rectangle.height / 2);
+  const centerX = rectangle.x + rectangle.width / 2;
+  const centerY = rectangle.y + rectangle.height / 2;
   const horizontalCore = {
-    x: rectangle.x + radius,
-    y: rectangle.y,
+    x: centerX,
+    y: centerY,
     angle: 0,
     width: rectangle.width - radius * 2,
     height: rectangle.height,
   };
   const verticalCore = {
-    x: rectangle.x,
-    y: rectangle.y + radius,
+    x: centerX,
+    y: centerY,
     angle: 0,
     width: rectangle.width,
     height: rectangle.height - radius * 2,

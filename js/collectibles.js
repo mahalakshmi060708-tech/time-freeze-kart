@@ -6,7 +6,7 @@ export function createCollectibles() {
     { id: 4, x: 700, y: 448, radius: 11, phase: 3.5, collected: false, respawnTimer: 0, spawnRemaining: 0 },
     { id: 5, x: 320, y: 448, radius: 11, phase: 4.6, collected: false, respawnTimer: 0, spawnRemaining: 0 },
     { id: 6, x: 136, y: 215, radius: 11, phase: 5.7, collected: false, respawnTimer: 0, spawnRemaining: 0 },
-    { id: 7, x: 136, y: 420, radius: 11, phase: 6.8, collected: false, respawnTimer: 0, spawnRemaining: 0 },
+    { id: 7, x: 150, y: 410, radius: 11, phase: 6.8, collected: false, respawnTimer: 0, spawnRemaining: 0 },
   ];
 }
 
