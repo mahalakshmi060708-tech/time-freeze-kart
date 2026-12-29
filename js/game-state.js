@@ -1,13 +1,16 @@
-import { createInitialObstacles, FIRST_OBSTACLE_SPAWN } from "./obstacles.js";
+import { createLevelOneObstacles, FIRST_OBSTACLE_SPAWN } from "./obstacles.js";
 import { createCollectibles } from "./collectibles.js";
 
 export const KART_START = Object.freeze({ x: 136, y: 270, angle: -Math.PI / 2 });
-export const FREEZE_DURATION = 3;
-export const FREEZE_COOLDOWN = 7;
+export const FINISH_LINE = Object.freeze({ x: 136, y: 250, halfWidth: 48, width: 108 });
+export const FREEZE_DURATION = 5;
+export const FREEZE_COOLDOWN = 2.5;
+export const MAX_LEVEL_COLLISIONS = 3;
 
 export function createGameState() {
   return {
     mode: "running",
+    level: 1,
     elapsed: 0,
     obstacleTime: 0,
     obstacleSpawnTimer: FIRST_OBSTACLE_SPAWN,
@@ -19,6 +22,11 @@ export function createGameState() {
     collisionFlash: 0,
     collisionNoticeTimer: 0,
     boundaryNoticeTimer: 0,
+    lapStarted: false,
+    lapNoticeTimer: 0,
+    finishLine: FINISH_LINE,
+    maxCollisions: MAX_LEVEL_COLLISIONS,
+    obstacleSpawningEnabled: false,
     collectNoticeTimer: 0,
     itemsCollected: 0,
     score: 0,
@@ -34,7 +42,7 @@ export function createGameState() {
       hitboxWidth: 38,
       invulnerabilityRemaining: 0,
       speed: 0,
-      maxSpeed: 260,
+      maxSpeed: 210,
       reverseMaxSpeed: 90,
       acceleration: 360,
       reverseAcceleration: 210,
@@ -46,7 +54,7 @@ export function createGameState() {
       animationTime: 0,
       isMoving: false,
     },
-    hazards: createInitialObstacles(),
+    hazards: createLevelOneObstacles(),
     collectibles: createCollectibles(),
   };
 }

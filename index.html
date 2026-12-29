@@ -12,10 +12,10 @@
     <main class="game-page">
       <header class="game-heading">
         <div>
-          <p class="eyebrow">PHASE 8 · COLLISIONS & PICKUPS</p>
+          <p class="eyebrow">PHASE 9 · FIRST LAP</p>
           <h1>Time Freeze Kart</h1>
         </div>
-        <p class="heading-note">Dodge hazards, collect chrono shards, and keep racing.</p>
+        <p class="heading-note">Complete one circuit, freeze hazards, and reach the checkered finish.</p>
       </header>
 
       <section class="game-shell" aria-label="Time Freeze Kart game">
@@ -25,12 +25,16 @@
       </section>
 
       <div class="game-footer">
-        <p id="game-status" role="status" aria-live="polite">Starting game…</p>
+        <div class="game-status-actions">
+          <p id="game-status" role="status" aria-live="polite">Starting level…</p>
+          <button id="restart-level" type="button">Restart level</button>
+        </div>
         <p class="controls-hint">
           <span><kbd>↑</kbd>/<kbd>W</kbd> accelerate</span>
           <span><kbd>↓</kbd>/<kbd>S</kbd> brake / reverse</span>
           <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> steer</span>
-          <span><kbd>Space</kbd> freeze (3s)</span>
+          <span><kbd>Space</kbd> freeze (5s)</span>
+          <span><kbd>R</kbd> restart</span>
           <span><kbd>Esc</kbd> pause</span>
         </p>
       </div>

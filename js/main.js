@@ -2,6 +2,7 @@ import { Game } from "../game.js";
 
 const canvas = document.querySelector("#game-canvas");
 const statusElement = document.querySelector("#game-status");
+const restartButton = document.querySelector("#restart-level");
 
 function showError(error) {
   console.error("Time Freeze Kart failed to start:", error);
@@ -11,11 +12,11 @@ function showError(error) {
   }
 }
 
-if (!(canvas instanceof HTMLCanvasElement) || !statusElement) {
-  showError(new Error("The game canvas or status display is missing from the page."));
+if (!(canvas instanceof HTMLCanvasElement) || !statusElement || !restartButton) {
+  showError(new Error("The game canvas, status display, or restart button is missing from the page."));
 } else {
   try {
-    const game = new Game(canvas, statusElement, showError);
+    const game = new Game(canvas, statusElement, showError, restartButton);
     game.start();
   } catch (error) {
     showError(error);

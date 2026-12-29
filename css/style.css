@@ -89,9 +89,38 @@ canvas {
   padding-top: 10px;
 }
 
+.game-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 #game-status {
   min-height: 1.4em;
   margin: 8px 0;
+}
+
+#restart-level {
+  flex: none;
+  padding: 8px 12px;
+  border: 1px solid #58776f;
+  border-radius: 7px;
+  background: #203b38;
+  color: #e8fff8;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#restart-level:hover {
+  background: #2b504a;
+}
+
+#restart-level:focus-visible {
+  outline: 2px solid #70e0c2;
+  outline-offset: 2px;
 }
 
 #game-status[data-error="true"] {
@@ -134,6 +163,11 @@ kbd {
 
   .heading-note {
     margin: 0;
+  }
+
+  .game-status-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .controls-hint {

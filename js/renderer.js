@@ -314,6 +314,7 @@ export class Renderer {
     );
 
     context.drawImage(this.backgroundCanvas, 0, 0);
+    this.drawFinishLine(context, state);
     this.drawFreezeEffect(context, state);
     this.drawCollectibles(context, state);
     this.drawHazards(context, state);
@@ -510,6 +511,31 @@ export class Renderer {
     context.strokeStyle = `rgba(156, 239, 255, ${0.48 + pulse})`;
     context.lineWidth = 5;
     context.strokeRect(8, 8, WORLD_WIDTH - 16, WORLD_HEIGHT - 16);
+  }
+
+  drawFinishLine(context, state) {
+    const { x, y, width } = state.finishLine;
+    const columns = 12;
+    const cellWidth = width / columns;
+    const cellHeight = 6;
+    const left = x - width / 2;
+    context.save();
+    for (let row = 0; row < 2; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        context.fillStyle = (row + column) % 2 === 0 ? "#f5f5ee" : "#18212a";
+        context.fillRect(
+          left + column * cellWidth,
+          y - cellHeight + row * cellHeight,
+          cellWidth + 0.2,
+          cellHeight,
+        );
+      }
+    }
+    context.fillStyle = "#f5f5ee";
+    context.font = "700 7px system-ui, sans-serif";
+    context.textAlign = "center";
+    context.fillText("START / FINISH", x, y - 9);
+    context.restore();
   }
 
   drawCollectibles(context, state) {
@@ -719,7 +745,7 @@ export class Renderer {
   drawHud(context, state) {
     context.fillStyle = "rgb(11 17 24 / 78%)";
     context.beginPath();
-    context.roundRect(24, 20, 244, 62, 12);
+    context.roundRect(24, 20, 260, 78, 12);
     context.fill();
     context.fillStyle = "#f3f6fb";
     context.font = "700 15px system-ui, sans-serif";
@@ -731,21 +757,26 @@ export class Renderer {
       46,
     );
     context.textAlign = "start";
-    context.fillStyle = state.freezeActive ? "#78d8f3" : "#70e0c2";
-    context.font = "700 12px system-ui, sans-serif";
-    const progressText = state.freezeActive
-      ? "TIME FROZEN"
-      : state.player.invulnerabilityRemaining > 0
-        ? `SHIELD  ${state.player.invulnerabilityRemaining.toFixed(1)}s`
-        : `HITS ${state.collisions} · SHARDS ${state.itemsCollected} · ${state.score} PTS`;
-    context.fillText(progressText, 42, 68);
+    context.fillStyle = state.player.invulnerabilityRemaining > 0 ? "#9deaff" : "#70e0c2";
+    context.font = "700 11px system-ui, sans-serif";
+    context.fillText(
+      `HITS ${state.collisions}/${state.maxCollisions}  ·  LAP ${state.lapStarted ? "1/1" : "START"}`,
+      42,
+      68,
+    );
+    context.fillStyle = state.freezeActive ? "#78d8f3" : "#d8e6ef";
+    context.fillText(`SHARDS ${state.itemsCollected}  ·  SCORE ${state.score}`, 42, 88);
     this.drawFreezeMeter(context, state);
 
+    if (state.collisionFlash > 0 && state.mode === "running") {
+      this.drawOverlay(context, "BONK!", "Use Time Freeze to pass a moving obstacle");
+    }
     if (state.mode === "paused") {
       this.drawOverlay(context, "PAUSED", "Press Esc or P to continue");
-    }
-    if (state.collisionFlash > 0) {
-      this.drawOverlay(context, "BONK!", "Watch out for the moving bumpers");
+    } else if (state.mode === "won") {
+      this.drawOverlay(context, "LEVEL COMPLETE!", "One safe lap! Press R or Restart Level to race again");
+    } else if (state.mode === "lost") {
+      this.drawOverlay(context, "LEVEL OVER", "Three crashes. Press R or Restart Level to try again");
     }
   }
 

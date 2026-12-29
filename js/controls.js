@@ -3,14 +3,20 @@ const MOVEMENT_KEYS = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD",
 ]);
 
-export function createControls(onPause) {
+export function createControls(onPause, onRestart = () => {}) {
   const keys = new Set();
   let pausePressed = false;
   let freezePressed = false;
 
   function handleKeyDown(event) {
-    if (MOVEMENT_KEYS.has(event.code) || event.code === "Space") {
+    if (MOVEMENT_KEYS.has(event.code)
+      || event.code === "Space"
+      || (event.code === "KeyR" && !event.ctrlKey && !event.metaKey && !event.altKey)) {
       event.preventDefault();
+    }
+
+    if (event.code === "KeyR" && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      onRestart();
     }
 
     if (event.code === "Space" && !keys.has("Space")) {

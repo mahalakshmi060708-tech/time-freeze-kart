@@ -18,12 +18,18 @@ import { Renderer } from "./js/renderer.js";
 const COLLISION_INVULNERABILITY = 1.5;
 
 export class Game {
-  constructor(canvas, statusElement, onError) {
+  constructor(canvas, statusElement, onError, restartButton = null) {
     this.statusElement = statusElement;
     this.onError = onError;
     this.state = createGameState();
     this.renderer = new Renderer(canvas);
-    this.controls = createControls(() => togglePause(this.state));
+    this.restartButton = restartButton;
+    this.handleRestart = () => this.restart();
+    this.controls = createControls(
+      () => togglePause(this.state),
+      this.handleRestart,
+    );
+    this.restartButton?.addEventListener("click", this.handleRestart);
     this.previousTime = 0;
     this.frameId = 0;
     this.running = false;
@@ -68,9 +74,11 @@ export class Game {
 
     this.state.collisionNoticeTimer = Math.max(0, this.state.collisionNoticeTimer - delta);
     this.state.boundaryNoticeTimer = Math.max(0, this.state.boundaryNoticeTimer - delta);
+    this.state.lapNoticeTimer = Math.max(0, this.state.lapNoticeTimer - delta);
     this.state.elapsed += delta;
     this.updateFreeze(input.activateFreeze, delta);
     const { player } = this.state;
+    const previousPosition = { x: player.x, y: player.y };
     player.invulnerabilityRemaining = Math.max(0, player.invulnerabilityRemaining - delta);
     updateCollectibles(this.state, delta);
     if (input.throttle > 0) {
@@ -137,7 +145,7 @@ export class Game {
     }
 
     if (!this.state.freezeActive) {
-      updateObstacles(this.state, delta);
+      updateObstacles(this.state, delta, this.state.obstacleSpawningEnabled);
     }
 
     let obstacleCollision = false;
@@ -157,6 +165,10 @@ export class Game {
           steeringAngle: 0,
           wheelSpin: 0,
         });
+        this.state.lapStarted = false;
+        if (this.state.collisions >= this.state.maxCollisions) {
+          this.state.mode = "lost";
+        }
         return true;
       });
     }
@@ -171,6 +183,31 @@ export class Game {
           this.state.collectNoticeTimer = 1.4;
         }
       }
+      this.updateFinishLine(previousPosition);
+    }
+  }
+
+  updateFinishLine(previousPosition) {
+    const { player, finishLine } = this.state;
+    const movementY = player.y - previousPosition.y;
+    if (previousPosition.y <= finishLine.y
+      || player.y > finishLine.y
+      || movementY >= 0
+      || Math.sin(player.angle) > -0.5) {
+      return;
+    }
+
+    const crossingFraction = (finishLine.y - previousPosition.y) / movementY;
+    const crossingX = previousPosition.x + (player.x - previousPosition.x) * crossingFraction;
+    if (Math.abs(crossingX - finishLine.x) > finishLine.halfWidth) {
+      return;
+    }
+
+    if (!this.state.lapStarted) {
+      this.state.lapStarted = true;
+      this.state.lapNoticeTimer = 2.8;
+    } else {
+      this.state.mode = "won";
     }
   }
 
@@ -211,7 +248,11 @@ export class Game {
   }
 
   updateStatus() {
-    if (this.state.mode === "paused") {
+    if (this.state.mode === "won") {
+      this.statusElement.textContent = "Level complete! You reached the finish safely. Press R or Restart Level to race again.";
+    } else if (this.state.mode === "lost") {
+      this.statusElement.textContent = "Level over — three crashes. Press R or Restart Level to try again.";
+    } else if (this.state.mode === "paused") {
       this.statusElement.textContent = "Paused — press Esc or P to resume.";
     } else if (this.state.collisionNoticeTimer > 0) {
       this.statusElement.textContent = this.state.freezeActive
@@ -219,6 +260,8 @@ export class Game {
         : "Crash! Brief collision shield active.";
     } else if (this.state.freezeActive) {
       this.statusElement.textContent = "Time freeze active! Obstacles are stopped; keep driving.";
+    } else if (this.state.lapNoticeTimer > 0) {
+      this.statusElement.textContent = "Lap started! Complete the circuit and cross the checkered finish.";
     } else if (this.state.collectNoticeTimer > 0) {
       this.statusElement.textContent = "Chrono shard collected! +100 points.";
     } else if (this.state.boundaryNoticeTimer > 0) {
@@ -230,14 +273,21 @@ export class Game {
     } else if (this.state.spawnNoticeTimer > 0) {
       this.statusElement.textContent = `New ${this.state.spawnNotice} entering the track — watch ahead.`;
     } else {
-      this.statusElement.textContent = "Time freeze ready — press Space to stop the obstacles.";
+      this.statusElement.textContent = "Complete one circuit; freeze hazards with Space. Three crashes ends the level.";
     }
+  }
+
+  restart() {
+    this.state = createGameState();
+    this.previousTime = 0;
+    this.updateStatus();
   }
 
   stop() {
     this.running = false;
     cancelAnimationFrame(this.frameId);
     this.controls.destroy();
+    this.restartButton?.removeEventListener("click", this.handleRestart);
     this.renderer.destroy();
   }
 }

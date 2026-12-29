@@ -63,6 +63,54 @@ export function createInitialObstacles() {
   ];
 }
 
+export function createLevelOneObstacles() {
+  return [
+    {
+      id: 1,
+      kind: "roadblock",
+      x: 470,
+      y: 92,
+      axis: "x",
+      min: 415,
+      max: 525,
+      direction: 1,
+      speed: 24,
+      width: 22,
+      height: 34,
+      radius: 22,
+      spawnRemaining: 0,
+    },
+    {
+      id: 2,
+      kind: "rotatingBarrier",
+      x: 830,
+      y: 270,
+      angle: 0,
+      angularSpeed: 0.38,
+      width: 68,
+      height: 12,
+      radius: 35,
+      spawnRemaining: 0,
+    },
+    {
+      id: 3,
+      kind: "slider",
+      x: 540,
+      y: 448,
+      baseX: 540,
+      baseY: 448,
+      axis: "y",
+      range: 8,
+      frequency: 0.65,
+      phase: 1.4,
+      width: 46,
+      height: 20,
+      radius: 26,
+      spawnRemaining: 0,
+    },
+  ];
+}
+
 function createSpawnedObstacle(sequence, id) {
   const spawnRemaining = 0.9;
   if (sequence % 3 === 0) {
@@ -148,13 +196,17 @@ function moveObstacle(hazard, obstacleTime, delta) {
   hazard[hazard.axis] = hazard.min + (hazard.max - hazard.min) * progress;
 }
 
-export function updateObstacles(state, delta) {
+export function updateObstacles(state, delta, allowSpawning = true) {
   state.obstacleTime += delta;
   state.spawnNoticeTimer = Math.max(0, state.spawnNoticeTimer - delta);
 
   for (const hazard of state.hazards) {
     hazard.spawnRemaining = Math.max(0, hazard.spawnRemaining - delta);
     moveObstacle(hazard, state.obstacleTime, delta);
+  }
+
+  if (!allowSpawning) {
+    return;
   }
 
   if (state.hazards.length >= MAX_OBSTACLES) {
