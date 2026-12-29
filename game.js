@@ -223,7 +223,14 @@ export class Game {
     }
 
     if (!this.state.freezeActive) {
-      updateObstacles(this.state, delta, this.state.obstacleSpawningEnabled);
+      if (this.state.obstacleResumeScale < 1) {
+        this.state.obstacleResumeScale = Math.min(1, this.state.obstacleResumeScale + delta * 1.05);
+      }
+      updateObstacles(
+        this.state,
+        delta * this.state.obstacleResumeScale,
+        this.state.obstacleSpawningEnabled,
+      );
     }
 
     let obstacleCollision = false;
@@ -260,6 +267,21 @@ export class Game {
           this.state.itemsCollected += 1;
           this.state.score += 100;
           this.state.collectNoticeTimer = 1.4;
+          if (this.state.freezeActive) {
+            this.state.freezeChainCount += 1;
+            this.state.freezeRemaining = Math.min(
+              this.state.freezeDuration + 1.5,
+              this.state.freezeRemaining + 0.75,
+            );
+            this.state.score += 50;
+            this.state.energyRecoveryNoticeTimer = 1.6;
+          } else if (this.state.freezeCooldownRemaining > 0) {
+            this.state.freezeCooldownRemaining = Math.max(
+              0,
+              this.state.freezeCooldownRemaining - 1.2,
+            );
+            this.state.energyRecoveryNoticeTimer = 1.6;
+          }
         }
       }
       this.updateFinishLine(previousPosition);
@@ -307,6 +329,12 @@ export class Game {
 
   updateFreeze(activate, delta) {
     const state = this.state;
+    if (state.freezePulse > 0) {
+      state.freezePulse = Math.max(0, state.freezePulse - delta);
+    }
+    if (state.energyRecoveryNoticeTimer > 0) {
+      state.energyRecoveryNoticeTimer = Math.max(0, state.energyRecoveryNoticeTimer - delta);
+    }
     if (state.freezeNoticeTimer > 0) {
       state.freezeNoticeTimer = Math.max(0, state.freezeNoticeTimer - delta);
       if (state.freezeNoticeTimer === 0 && state.freezeNotice !== "ready") {
@@ -318,6 +346,7 @@ export class Game {
       state.freezeRemaining = Math.max(0, state.freezeRemaining - delta);
       if (state.freezeRemaining === 0) {
         state.freezeActive = false;
+        state.obstacleResumeScale = 0.15;
         state.freezeCooldownRemaining = state.freezeCooldown;
         state.freezeNotice = "expired";
         state.freezeNoticeTimer = 2.4;
@@ -336,6 +365,9 @@ export class Game {
     if (activate && state.freezeCooldownRemaining === 0) {
       state.freezeActive = true;
       state.freezeRemaining = state.freezeDuration;
+      state.freezePulse = 0.6;
+      state.freezeChainCount = 0;
+      state.obstacleResumeScale = 1;
       state.freezeUses += 1;
       state.freezeNotice = "activated";
       state.freezeNoticeTimer = 0;
@@ -369,6 +401,12 @@ export class Game {
       this.statusElement.textContent = this.state.freezeActive
         ? "Crash! Time freeze continues; collision shield active."
         : "Crash! Brief collision shield active.";
+    } else if (this.state.energyRecoveryNoticeTimer > 0) {
+      this.statusElement.textContent = this.state.freezeActive
+        ? `Freeze combo x${this.state.freezeChainCount}! +0.75s freeze & +50 bonus.`
+        : "Chrono energy recovered! Freeze cooldown reduced.";
+    } else if (this.state.freezeActive && this.state.freezeRemaining <= 1.2) {
+      this.statusElement.textContent = `Time freeze ending in ${this.state.freezeRemaining.toFixed(1)}s — get ready!`;
     } else if (this.state.freezeActive) {
       this.statusElement.textContent = "Time freeze active! Obstacles are stopped; keep driving.";
     } else if (this.state.lapNoticeTimer > 0) {

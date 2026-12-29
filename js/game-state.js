@@ -108,6 +108,10 @@ export function createGameState(level = 1) {
     freezeCooldownRemaining: 0,
     freezeDuration: config.freezeDuration,
     freezeCooldown: config.freezeCooldown,
+    freezePulse: 0,
+    freezeChainCount: 0,
+    obstacleResumeScale: 1,
+    energyRecoveryNoticeTimer: 0,
     freezeNotice: "ready",
     freezeNoticeTimer: 0,
     player: {
