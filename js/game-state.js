@@ -1,8 +1,6 @@
 import {
   createLevelOneObstacles,
   createLevelTwoObstacles,
-  createLevelThreeObstacles,
-  createLevelFourObstacles,
   FIRST_OBSTACLE_SPAWN,
 } from "./obstacles.js";
 import { createCollectibles } from "./collectibles.js";
@@ -32,28 +30,6 @@ const LEVEL_CONFIGS = {
     maxSpeed: 190,
     createObstacles: createLevelTwoObstacles,
   },
-  3: {
-    name: "TEMPO CIRCUIT",
-    freezeDuration: 2,
-    freezeCooldown: 6,
-    maxCollisions: 2,
-    timeLimit: 120,
-    maxSpeed: 180,
-    requiredEnergyCells: 2,
-    maxEnergyCharges: 2,
-    createObstacles: createLevelThreeObstacles,
-  },
-  4: {
-    name: "FINAL GAUNTLET",
-    freezeDuration: 1.8,
-    freezeCooldown: 8.5,
-    maxCollisions: 2,
-    timeLimit: 150,
-    maxSpeed: 185,
-    requiredEnergyCells: 3,
-    maxEnergyCharges: 1,
-    createObstacles: createLevelFourObstacles,
-  },
 };
 
 export function createGameState(level = 1) {
@@ -61,8 +37,6 @@ export function createGameState(level = 1) {
   if (!config) {
     throw new RangeError(`Unknown racing level: ${level}`);
   }
-
-  const hazards = config.createObstacles();
 
   return {
     mode: "running",
@@ -74,7 +48,7 @@ export function createGameState(level = 1) {
     obstacleTime: 0,
     obstacleSpawnTimer: FIRST_OBSTACLE_SPAWN,
     spawnSequence: 0,
-    nextHazardId: Math.max(0, ...hazards.map((hazard) => hazard.id)) + 1,
+    nextHazardId: 5,
     spawnNotice: "",
     spawnNoticeTimer: 0,
     collisions: 0,
@@ -83,18 +57,12 @@ export function createGameState(level = 1) {
     boundaryNoticeTimer: 0,
     lapStarted: false,
     lapNoticeTimer: 0,
-    lapNoticeText: "",
     finishLine: FINISH_LINE,
     maxCollisions: config.maxCollisions,
     obstacleSpawningEnabled: false,
     collectNoticeTimer: 0,
-    collectNoticeText: "",
     itemsCollected: 0,
     score: 0,
-    energyCellsCollected: 0,
-    energyCharges: 0,
-    maxEnergyCharges: config.maxEnergyCharges || 0,
-    requiredEnergyCells: config.requiredEnergyCells || 0,
     freezeActive: false,
     freezeRemaining: 0,
     freezeCooldownRemaining: 0,
@@ -121,8 +89,8 @@ export function createGameState(level = 1) {
       animationTime: 0,
       isMoving: false,
     },
-    hazards,
-    collectibles: createCollectibles(level),
+    hazards: config.createObstacles(),
+    collectibles: createCollectibles(),
   };
 }
 
