@@ -187,6 +187,7 @@ h1 {
   box-shadow: 0 24px 70px rgb(0 0 0 / 35%);
 }
 
+.game-modal-overlay,
 .level-select-overlay {
   position: absolute;
   inset: 0;
@@ -198,8 +199,62 @@ h1 {
   z-index: 10;
 }
 
+.game-modal-overlay[hidden],
 .level-select-overlay[hidden] {
   display: none;
+}
+
+.game-modal-panel {
+  width: min(100%, 500px);
+  padding: 24px;
+  border: 1px solid #3a4c60;
+  border-radius: 12px;
+  background: #141e2b;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 50%);
+  text-align: center;
+}
+
+.game-modal-panel h2 {
+  margin: 0 0 10px;
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+}
+
+.modal-copy {
+  margin: 0 0 18px;
+  color: #aab7c8;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.primary-action {
+  border-color: #70e0c2;
+  background: #27584e;
+  color: #f4fffb;
+}
+
+.primary-action:hover {
+  background: #316f62;
+}
+
+.score-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 4%);
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  text-align: left;
 }
 
 .level-select-panel {

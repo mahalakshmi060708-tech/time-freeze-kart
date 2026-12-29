@@ -47,6 +47,7 @@ export class Game {
     this.levelCompletedHandled = false;
     this.wasRunningBeforeLevelSelect = false;
     this.state = createGameState(1);
+    this.state.mode = "menu";
     this.renderer = new Renderer(canvas);
     this.restartButton = restartButton;
     this.nextLevelButton = nextLevelButton;
@@ -69,15 +70,38 @@ export class Game {
     this.handleNextLevel = () => this.advanceToNextLevel();
     this.handleOpenLevelSelect = () => this.openLevelSelect();
     this.handleCloseLevelSelect = () => this.closeLevelSelect();
+    this.handleOpenMenu = () => this.openMainMenu();
+    this.handlePauseToggle = () => {
+      togglePause(this.state);
+      this.syncScreens();
+      this.updateStatus();
+    };
     this.controls = createControls(
-      () => togglePause(this.state),
+      () => {
+        togglePause(this.state);
+        this.syncScreens();
+      },
       this.handleRestart,
     );
     this.restartButton?.addEventListener("click", this.handleRestart);
     this.nextLevelButton?.addEventListener("click", this.handleNextLevel);
     this.levelSelectElements?.openButton?.addEventListener("click", this.handleOpenLevelSelect);
     this.levelSelectElements?.closeButton?.addEventListener("click", this.handleCloseLevelSelect);
+    this.screens = {
+      menu: document.querySelector("#menu-screen"),
+      pause: document.querySelector("#pause-screen"),
+      win: document.querySelector("#level-complete-screen"),
+      lose: document.querySelector("#game-over-screen"),
+      winEyebrow: document.querySelector("#win-eyebrow"),
+      winTitle: document.querySelector("#win-title"),
+      winSummary: document.querySelector("#win-summary"),
+      winBreakdown: document.querySelector("#win-breakdown"),
+      winNext: document.querySelector("#win-next-button"),
+      loseSummary: document.querySelector("#lose-summary"),
+    };
+    this.bindScreenButtons();
     this.renderLevelSelect();
+    this.syncScreens();
     this.updateLevelControls();
     this.previousTime = 0;
     this.frameId = 0;
@@ -321,6 +345,7 @@ export class Game {
   updateStatus() {
     this.updateLevelControls();
     this.updateHud();
+    this.syncScreens();
     if (this.state.mode === "won") {
       const breakdown = this.state.lastScoreBreakdown;
       const scoreSummary = breakdown
@@ -332,6 +357,8 @@ export class Game {
       this.statusElement.textContent = this.state.level < TOTAL_LEVELS
         ? `Level ${this.state.level} clear! Level ${this.state.level + 1} is unlocked.${scoreSummary}${achSummary}`
         : `Level ${TOTAL_LEVELS} complete! All circuits mastered.${scoreSummary}${achSummary}`;
+    } else if (this.state.mode === "menu") {
+      this.statusElement.textContent = "Welcome! Start the race or pick an unlocked level.";
     } else if (this.state.mode === "lost") {
       this.statusElement.textContent = this.state.lossReason === "time"
         ? "Time is up! Restart the pressure lap and try a quicker route."
@@ -547,6 +574,97 @@ export class Game {
     }
   }
 
+  bindScreenButtons() {
+    document.querySelector("#pause-toggle")?.addEventListener("click", this.handlePauseToggle);
+    document.querySelector("#menu-start-button")?.addEventListener("click", () => {
+      this.startLevel(this.progress.unlockedLevel || 1);
+    });
+    document.querySelector("#menu-levels-button")?.addEventListener("click", this.handleOpenLevelSelect);
+    document.querySelector("#level-select-menu")?.addEventListener("click", this.handleOpenMenu);
+
+    document.querySelector("#pause-resume-button")?.addEventListener("click", () => {
+      if (this.state.mode === "paused") {
+        this.state.mode = "running";
+        this.syncScreens();
+        this.updateStatus();
+      }
+    });
+    document.querySelector("#pause-restart-button")?.addEventListener("click", this.handleRestart);
+    document.querySelector("#pause-levels-button")?.addEventListener("click", this.handleOpenLevelSelect);
+    document.querySelector("#pause-menu-button")?.addEventListener("click", this.handleOpenMenu);
+
+    document.querySelector("#win-next-button")?.addEventListener("click", this.handleNextLevel);
+    document.querySelector("#win-replay-button")?.addEventListener("click", this.handleRestart);
+    document.querySelector("#win-levels-button")?.addEventListener("click", this.handleOpenLevelSelect);
+    document.querySelector("#win-menu-button")?.addEventListener("click", this.handleOpenMenu);
+
+    document.querySelector("#lose-retry-button")?.addEventListener("click", this.handleRestart);
+    document.querySelector("#lose-levels-button")?.addEventListener("click", this.handleOpenLevelSelect);
+    document.querySelector("#lose-menu-button")?.addEventListener("click", this.handleOpenMenu);
+  }
+
+  openMainMenu() {
+    if (this.levelSelectElements?.overlay) {
+      this.levelSelectElements.overlay.hidden = true;
+    }
+    this.wasRunningBeforeLevelSelect = false;
+    this.state.mode = "menu";
+    this.syncScreens();
+    this.updateStatus();
+  }
+
+  syncScreens() {
+    const sc = this.screens;
+    if (!sc) {
+      return;
+    }
+    const levelsOpen = Boolean(this.levelSelectElements?.overlay && !this.levelSelectElements.overlay.hidden);
+    if (sc.menu) {
+      sc.menu.hidden = levelsOpen || this.state.mode !== "menu";
+    }
+    if (sc.pause) {
+      sc.pause.hidden = levelsOpen || this.state.mode !== "paused";
+    }
+    if (sc.win) {
+      sc.win.hidden = levelsOpen || this.state.mode !== "won";
+      if (this.state.mode === "won") {
+        const b = this.state.lastScoreBreakdown;
+        if (sc.winEyebrow) {
+          sc.winEyebrow.textContent = `LEVEL ${this.state.level} CLEAR`;
+        }
+        if (sc.winTitle) {
+          sc.winTitle.textContent = this.state.level < TOTAL_LEVELS ? "Finish Line Reached!" : "All Circuits Mastered!";
+        }
+        if (sc.winSummary) {
+          sc.winSummary.textContent = b
+            ? `Total Score: ${b.total}${this.state.lastNewBest ? " (New Best!)" : ""} · Reward: ${b.rewardTitle}`
+            : `Level ${this.state.level} completed!`;
+        }
+        if (sc.winBreakdown && b) {
+          sc.winBreakdown.innerHTML = `
+            <span>Finish bonus</span><strong>+${b.finishBonus}</strong>
+            <span>Collectibles</span><strong>+${b.collectibleBonus}</strong>
+            <span>Avoidance bonus</span><strong>+${b.obstacleAvoidanceBonus}</strong>
+            <span>Time bonus</span><strong>+${b.timeBonus}</strong>
+            <span>Freeze efficiency</span><strong>+${b.freezeEfficiencyBonus}</strong>
+            <span>Total</span><strong>${b.total}</strong>
+          `;
+        }
+        if (sc.winNext) {
+          sc.winNext.hidden = this.state.level >= TOTAL_LEVELS;
+        }
+      }
+    }
+    if (sc.lose) {
+      sc.lose.hidden = levelsOpen || this.state.mode !== "lost";
+      if (this.state.mode === "lost" && sc.loseSummary) {
+        sc.loseSummary.textContent = this.state.lossReason === "time"
+          ? `Time expired on Level ${this.state.level}. Score: ${this.state.score}.`
+          : `Out of lives (${this.state.maxCollisions} crashes) on Level ${this.state.level}. Score: ${this.state.score}.`;
+      }
+    }
+  }
+
   openLevelSelect() {
     const overlay = this.levelSelectElements?.overlay;
     if (!overlay) {
@@ -558,6 +676,7 @@ export class Game {
     }
     this.renderLevelSelect();
     overlay.hidden = false;
+    this.syncScreens();
   }
 
   closeLevelSelect(resumeIfRunning = true) {
@@ -570,6 +689,7 @@ export class Game {
       this.state.mode = "running";
     }
     this.wasRunningBeforeLevelSelect = false;
+    this.syncScreens();
     this.updateStatus();
   }
 

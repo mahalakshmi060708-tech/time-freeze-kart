@@ -67,6 +67,60 @@
         <canvas id="game-canvas" width="960" height="540" aria-label="Kart racing game canvas">
           Your browser does not support HTML canvas.
         </canvas>
+        <div id="menu-screen" class="game-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+          <div class="game-modal-panel">
+            <p class="eyebrow">TIME FREEZE KART</p>
+            <h2 id="menu-title">Main Menu</h2>
+            <p class="modal-copy">Race four circuits, freeze moving hazards with <kbd>Space</kbd>, collect chrono shards, and beat your best score.</p>
+            <div class="modal-actions">
+              <button id="menu-start-button" class="game-action-button primary-action" type="button">Start Game</button>
+              <button id="menu-levels-button" class="game-action-button" type="button">Select Level</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="pause-screen" class="game-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+          <div class="game-modal-panel">
+            <p class="eyebrow">PAUSED</p>
+            <h2 id="pause-title">Race Paused</h2>
+            <p class="modal-copy">Timers and obstacles are stopped. Resume when ready.</p>
+            <div class="modal-actions">
+              <button id="pause-resume-button" class="game-action-button primary-action" type="button">Resume</button>
+              <button id="pause-restart-button" class="game-action-button" type="button">Restart Level</button>
+              <button id="pause-levels-button" class="game-action-button" type="button">Select Level</button>
+              <button id="pause-menu-button" class="game-action-button" type="button">Main Menu</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="level-complete-screen" class="game-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="win-title" hidden>
+          <div class="game-modal-panel">
+            <p class="eyebrow" id="win-eyebrow">LEVEL CLEAR</p>
+            <h2 id="win-title">Finish Line Reached!</h2>
+            <p class="modal-copy" id="win-summary">Great driving!</p>
+            <div class="score-breakdown" id="win-breakdown"></div>
+            <div class="modal-actions">
+              <button id="win-next-button" class="game-action-button primary-action" type="button">Next Level</button>
+              <button id="win-replay-button" class="game-action-button" type="button">Replay Level</button>
+              <button id="win-levels-button" class="game-action-button" type="button">Select Level</button>
+              <button id="win-menu-button" class="game-action-button" type="button">Main Menu</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="game-over-screen" class="game-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="lose-title" hidden>
+          <div class="game-modal-panel">
+            <p class="eyebrow">RUN ENDED</p>
+            <h2 id="lose-title">Game Over</h2>
+            <p class="modal-copy" id="lose-summary">Try again to conquer this circuit.</p>
+            <div class="modal-actions">
+              <button id="lose-retry-button" class="game-action-button primary-action" type="button">Try Again</button>
+              <button id="lose-levels-button" class="game-action-button" type="button">Select Level</button>
+              <button id="lose-menu-button" class="game-action-button" type="button">Main Menu</button>
+            </div>
+          </div>
+        </div>
+
         <div id="level-select-screen" class="level-select-overlay" role="dialog" aria-modal="true" aria-labelledby="level-select-title" hidden>
           <div class="level-select-panel">
             <div class="level-select-header">
@@ -74,7 +128,10 @@
                 <p class="eyebrow">CIRCUIT PROGRESSION</p>
                 <h2 id="level-select-title">Select Level</h2>
               </div>
-              <button id="close-level-select" class="game-action-button" type="button">Close</button>
+              <div class="modal-actions">
+                <button id="level-select-menu" class="game-action-button" type="button">Main Menu</button>
+                <button id="close-level-select" class="game-action-button" type="button">Close</button>
+              </div>
             </div>
             <p class="level-select-summary" id="level-select-summary">Complete each level to unlock the next circuit.</p>
             <div id="level-grid" class="level-grid" role="list"></div>
@@ -85,6 +142,7 @@
       <div class="game-footer">
         <div class="game-status-actions">
           <p id="game-status" role="status" aria-live="polite">Starting level…</p>
+          <button id="pause-toggle" class="game-action-button" type="button">Pause</button>
           <button id="open-level-select" class="game-action-button" type="button">Levels</button>
           <button id="restart-level" class="game-action-button" type="button">Restart level</button>
           <button id="next-level" class="game-action-button" type="button" hidden>Next level</button>
