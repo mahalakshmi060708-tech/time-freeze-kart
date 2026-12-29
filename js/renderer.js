@@ -217,6 +217,33 @@ export function drawKart(context, player) {
   context.restore();
 }
 
+function drawStripedPanel(context, width, height, bodyColor, stripeColor, outlineColor) {
+  context.beginPath();
+  context.roundRect(-width / 2, -height / 2, width, height, Math.min(7, height / 2));
+  context.fillStyle = bodyColor;
+  context.fill();
+
+  context.save();
+  context.beginPath();
+  context.roundRect(-width / 2, -height / 2, width, height, Math.min(7, height / 2));
+  context.clip();
+  context.strokeStyle = stripeColor;
+  context.lineWidth = Math.max(4, height * 0.32);
+  for (let offset = -width / 2 - height; offset <= width / 2 + height; offset += 14) {
+    context.beginPath();
+    context.moveTo(offset, -height / 2);
+    context.lineTo(offset + height, height / 2);
+    context.stroke();
+  }
+  context.restore();
+
+  context.beginPath();
+  context.roundRect(-width / 2, -height / 2, width, height, Math.min(7, height / 2));
+  context.strokeStyle = outlineColor;
+  context.lineWidth = 2;
+  context.stroke();
+}
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -475,39 +502,146 @@ export class Renderer {
 
   drawHazards(context, state) {
     for (const hazard of state.hazards) {
-      context.save();
-      if (state.freezeActive) {
-        context.shadowColor = "#72e7ff";
-        context.shadowBlur = 18;
+      if (hazard.spawnRemaining > 0) {
+        this.drawSpawnRing(context, hazard, state);
       }
-      context.beginPath();
-      context.fillStyle = state.freezeActive ? "#7ce6fa" : "#f06b4f";
-      context.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2);
-      context.fill();
-      context.strokeStyle = state.freezeActive ? "#e5fcff" : "#fff1d7";
-      context.lineWidth = state.freezeActive ? 4 : 3;
-      context.stroke();
-      if (state.freezeActive) {
-        context.shadowBlur = 0;
-        context.strokeStyle = "rgb(255 255 255 / 82%)";
-        context.lineWidth = 1.5;
-        context.beginPath();
-        context.moveTo(hazard.x - 10, hazard.y);
-        context.lineTo(hazard.x + 10, hazard.y);
-        context.moveTo(hazard.x, hazard.y - 10);
-        context.lineTo(hazard.x, hazard.y + 10);
-        context.moveTo(hazard.x - 7, hazard.y - 7);
-        context.lineTo(hazard.x + 7, hazard.y + 7);
-        context.moveTo(hazard.x + 7, hazard.y - 7);
-        context.lineTo(hazard.x - 7, hazard.y + 7);
-        context.stroke();
+
+      if (hazard.kind === "roadblock") {
+        this.drawRoadblock(context, hazard, state.freezeActive);
+      } else if (hazard.kind === "rotatingBarrier") {
+        this.drawRotatingBarrier(context, hazard, state.freezeActive);
+      } else if (hazard.kind === "slider") {
+        this.drawSlider(context, hazard, state.freezeActive);
+      } else {
+        this.drawPatrol(context, hazard, state);
       }
-      context.beginPath();
-      context.fillStyle = "rgb(255 255 255 / 55%)";
-      context.arc(hazard.x - 6, hazard.y - 7, 5, 0, Math.PI * 2);
-      context.fill();
-      context.restore();
     }
+  }
+
+  drawSpawnRing(context, hazard, state) {
+    const progress = 1 - hazard.spawnRemaining / 0.9;
+    context.save();
+    context.globalAlpha = Math.max(0, 1 - progress);
+    context.strokeStyle = state.freezeActive ? "#dffcff" : "#ffe38a";
+    context.lineWidth = 2;
+    context.setLineDash([6, 5]);
+    context.beginPath();
+    context.arc(hazard.x, hazard.y, hazard.radius + 5 + progress * 12, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+    context.restore();
+  }
+
+  drawRoadblock(context, hazard, frozen) {
+    context.save();
+    context.translate(hazard.x, hazard.y);
+    context.rotate(hazard.angle || 0);
+    context.shadowColor = frozen ? "#7ce6fa" : "rgb(0 0 0 / 45%)";
+    context.shadowBlur = frozen ? 16 : 7;
+    drawStripedPanel(
+      context,
+      hazard.width,
+      hazard.height,
+      frozen ? "#8deafa" : "#f4c54b",
+      frozen ? "#dffcff" : "#303844",
+      frozen ? "#f5feff" : "#fff0bc",
+    );
+    context.shadowBlur = 0;
+    context.fillStyle = frozen ? "#eaffff" : "#e85055";
+    context.beginPath();
+    context.arc(0, -hazard.height * 0.31, 2.8, 0, Math.PI * 2);
+    context.arc(0, hazard.height * 0.31, 2.8, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+
+  drawRotatingBarrier(context, hazard, frozen) {
+    context.save();
+    context.translate(hazard.x, hazard.y);
+    context.rotate(hazard.angle);
+    context.shadowColor = frozen ? "#7ce6fa" : "rgb(0 0 0 / 48%)";
+    context.shadowBlur = frozen ? 17 : 8;
+    drawStripedPanel(
+      context,
+      hazard.width,
+      hazard.height,
+      frozen ? "#7fe5f5" : "#343b45",
+      frozen ? "#e9fdff" : "#f2c64f",
+      frozen ? "#f5feff" : "#f8f2df",
+    );
+    context.shadowBlur = 0;
+    for (const end of [-1, 1]) {
+      context.fillStyle = frozen ? "#e8fdff" : "#ed5b5c";
+      context.beginPath();
+      context.arc(end * (hazard.width / 2 - 4), 0, 3.2, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.fillStyle = frozen ? "#f3feff" : "#35414c";
+    context.beginPath();
+    context.arc(0, 0, 7, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = frozen ? "#72e7ff" : "#f6d46b";
+    context.lineWidth = 2;
+    context.stroke();
+    context.restore();
+  }
+
+  drawSlider(context, hazard, frozen) {
+    context.save();
+    context.translate(hazard.x, hazard.y);
+    context.shadowColor = frozen ? "#7ce6fa" : "rgb(0 0 0 / 42%)";
+    context.shadowBlur = frozen ? 15 : 6;
+    drawStripedPanel(
+      context,
+      hazard.width,
+      hazard.height,
+      frozen ? "#4db9cf" : "#397d91",
+      frozen ? "#dffcff" : "#f6cc5b",
+      frozen ? "#f5feff" : "#d9f3f5",
+    );
+    context.shadowBlur = 0;
+    context.fillStyle = frozen ? "#f1feff" : "#e9f4e8";
+    for (const direction of [-1, 1]) {
+      context.beginPath();
+      context.moveTo(direction * 13, 0);
+      context.lineTo(direction * 7, -5);
+      context.lineTo(direction * 7, 5);
+      context.closePath();
+      context.fill();
+    }
+    context.restore();
+  }
+
+  drawPatrol(context, hazard, state) {
+    const frozen = state.freezeActive;
+    const orbitAngle = state.obstacleTime * 3.5 + hazard.id;
+    context.save();
+    context.shadowColor = frozen ? "#7ce6fa" : "rgb(0 0 0 / 40%)";
+    context.shadowBlur = frozen ? 16 : 5;
+    context.beginPath();
+    context.fillStyle = frozen ? "#7ce6fa" : "#f06b4f";
+    context.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = frozen ? "#e5fcff" : "#fff1d7";
+    context.lineWidth = frozen ? 4 : 3;
+    context.stroke();
+    context.shadowBlur = 0;
+    context.beginPath();
+    context.strokeStyle = frozen ? "rgb(255 255 255 / 90%)" : "rgb(255 241 215 / 65%)";
+    context.lineWidth = 1.5;
+    context.arc(hazard.x, hazard.y, hazard.radius * 0.62, orbitAngle, orbitAngle + Math.PI * 1.35);
+    context.stroke();
+    context.beginPath();
+    context.fillStyle = "#fff8e9";
+    context.arc(
+      hazard.x + Math.cos(orbitAngle) * hazard.radius * 0.63,
+      hazard.y + Math.sin(orbitAngle) * hazard.radius * 0.63,
+      3,
+      0,
+      Math.PI * 2,
+    );
+    context.fill();
+    context.restore();
   }
 
   drawHud(context, state) {

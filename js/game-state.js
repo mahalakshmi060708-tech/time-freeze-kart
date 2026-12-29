@@ -1,3 +1,5 @@
+import { createInitialObstacles, FIRST_OBSTACLE_SPAWN } from "./obstacles.js";
+
 export const KART_START = Object.freeze({ x: 136, y: 270, angle: -Math.PI / 2 });
 export const FREEZE_DURATION = 3;
 export const FREEZE_COOLDOWN = 7;
@@ -7,6 +9,11 @@ export function createGameState() {
     mode: "running",
     elapsed: 0,
     obstacleTime: 0,
+    obstacleSpawnTimer: FIRST_OBSTACLE_SPAWN,
+    spawnSequence: 0,
+    nextHazardId: 5,
+    spawnNotice: "",
+    spawnNoticeTimer: 0,
     collisions: 0,
     collisionFlash: 0,
     freezeActive: false,
@@ -31,11 +38,7 @@ export function createGameState() {
       animationTime: 0,
       isMoving: false,
     },
-    hazards: [
-      { x: 470, baseY: 100, y: 100, radius: 20, amplitude: 20, phase: 0 },
-      { x: 830, baseY: 270, y: 270, radius: 20, amplitude: 50, phase: 2.1 },
-      { x: 540, baseY: 440, y: 440, radius: 20, amplitude: 20, phase: 4.2 },
-    ],
+    hazards: createInitialObstacles(),
   };
 }
 

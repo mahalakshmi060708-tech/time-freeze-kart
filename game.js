@@ -1,5 +1,6 @@
 import { isOnTrack, circleHitsCircle } from "./js/collision.js";
 import { createControls } from "./js/controls.js";
+import { updateObstacles } from "./js/obstacles.js";
 import {
   createGameState,
   FREEZE_COOLDOWN,
@@ -117,11 +118,7 @@ export class Game {
     }
 
     if (!this.state.freezeActive) {
-      this.state.obstacleTime += delta;
-      for (const hazard of this.state.hazards) {
-        hazard.y = hazard.baseY
-          + Math.sin(this.state.obstacleTime * 1.4 + hazard.phase) * hazard.amplitude;
-      }
+      updateObstacles(this.state, delta);
     }
 
     for (const hazard of this.state.hazards) {
@@ -184,6 +181,8 @@ export class Game {
       this.statusElement.textContent = "Time freeze expired. Recharging now.";
     } else if (this.state.freezeCooldownRemaining > 0) {
       this.statusElement.textContent = `Time freeze recharging — ${Math.ceil(this.state.freezeCooldownRemaining)}s until ready.`;
+    } else if (this.state.spawnNoticeTimer > 0) {
+      this.statusElement.textContent = `New ${this.state.spawnNotice} entering the track — watch ahead.`;
     } else {
       this.statusElement.textContent = "Time freeze ready — press Space to stop the obstacles.";
     }
