@@ -83,6 +83,17 @@ export function drawKart(context, player) {
   context.translate(player.x, player.y + bob);
   context.rotate(player.angle);
 
+  if (player.invulnerabilityRemaining > 0) {
+    const shieldAlpha = 0.5 + (Math.sin(player.animationTime * 14) + 1) * 0.16;
+    context.strokeStyle = `rgba(130, 236, 255, ${shieldAlpha})`;
+    context.lineWidth = 2.5;
+    context.setLineDash([5, 4]);
+    context.beginPath();
+    context.ellipse(1, 0, 38, 27, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+  }
+
   if (player.isMoving) {
     const trailShift = (player.animationTime * 26) % 12;
     context.lineCap = "round";
@@ -304,6 +315,7 @@ export class Renderer {
 
     context.drawImage(this.backgroundCanvas, 0, 0);
     this.drawFreezeEffect(context, state);
+    this.drawCollectibles(context, state);
     this.drawHazards(context, state);
     drawKart(context, state.player);
     this.drawHud(context, state);
@@ -500,6 +512,66 @@ export class Renderer {
     context.strokeRect(8, 8, WORLD_WIDTH - 16, WORLD_HEIGHT - 16);
   }
 
+  drawCollectibles(context, state) {
+    for (const collectible of state.collectibles) {
+      if (collectible.collected) {
+        continue;
+      }
+
+      const bob = Math.sin(state.elapsed * 3 + collectible.phase) * 2.2;
+      context.save();
+      context.translate(collectible.x, collectible.y + bob);
+      context.rotate(Math.sin(state.elapsed * 1.5 + collectible.phase) * 0.16);
+      context.shadowColor = "#74efff";
+      context.shadowBlur = 12;
+
+      context.strokeStyle = "rgb(197 251 255 / 80%)";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2);
+      context.stroke();
+
+      const gem = context.createLinearGradient(-9, -11, 9, 11);
+      gem.addColorStop(0, "#e5ffff");
+      gem.addColorStop(0.42, "#75ebf6");
+      gem.addColorStop(1, "#3288cf");
+      context.fillStyle = gem;
+      context.beginPath();
+      context.moveTo(0, -12);
+      context.lineTo(9, -4);
+      context.lineTo(7, 7);
+      context.lineTo(0, 12);
+      context.lineTo(-7, 7);
+      context.lineTo(-9, -4);
+      context.closePath();
+      context.fill();
+      context.strokeStyle = "#efffff";
+      context.lineWidth = 1.5;
+      context.stroke();
+
+      context.shadowBlur = 0;
+      context.strokeStyle = "rgb(255 255 255 / 75%)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(0, -8);
+      context.lineTo(0, 7);
+      context.moveTo(-5, -2);
+      context.lineTo(0, 2);
+      context.lineTo(5, -2);
+      context.stroke();
+
+      if (collectible.spawnRemaining > 0) {
+        context.globalAlpha = collectible.spawnRemaining / 0.75;
+        context.strokeStyle = "#eaffff";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(0, 0, 15 + (0.75 - collectible.spawnRemaining) * 10, 0, Math.PI * 2);
+        context.stroke();
+      }
+      context.restore();
+    }
+  }
+
   drawHazards(context, state) {
     for (const hazard of state.hazards) {
       if (hazard.spawnRemaining > 0) {
@@ -660,7 +732,13 @@ export class Renderer {
     );
     context.textAlign = "start";
     context.fillStyle = state.freezeActive ? "#78d8f3" : "#70e0c2";
-    context.fillText(state.freezeActive ? "TIME FROZEN" : `BUMPERS HIT  ${state.collisions}`, 42, 68);
+    context.font = "700 12px system-ui, sans-serif";
+    const progressText = state.freezeActive
+      ? "TIME FROZEN"
+      : state.player.invulnerabilityRemaining > 0
+        ? `SHIELD  ${state.player.invulnerabilityRemaining.toFixed(1)}s`
+        : `HITS ${state.collisions} · SHARDS ${state.itemsCollected} · ${state.score} PTS`;
+    context.fillText(progressText, 42, 68);
     this.drawFreezeMeter(context, state);
 
     if (state.mode === "paused") {

@@ -1,4 +1,9 @@
-import { isOnTrack, circleHitsCircle } from "./js/collision.js";
+import {
+  kartFitsTrack,
+  kartHitsObstacle,
+  kartTouchesCollectible,
+} from "./js/collision.js";
+import { updateCollectibles } from "./js/collectibles.js";
 import { createControls } from "./js/controls.js";
 import { updateObstacles } from "./js/obstacles.js";
 import {
@@ -9,6 +14,8 @@ import {
   togglePause,
 } from "./js/game-state.js";
 import { Renderer } from "./js/renderer.js";
+
+const COLLISION_INVULNERABILITY = 1.5;
 
 export class Game {
   constructor(canvas, statusElement, onError) {
@@ -59,9 +66,13 @@ export class Game {
       return;
     }
 
+    this.state.collisionNoticeTimer = Math.max(0, this.state.collisionNoticeTimer - delta);
+    this.state.boundaryNoticeTimer = Math.max(0, this.state.boundaryNoticeTimer - delta);
     this.state.elapsed += delta;
     this.updateFreeze(input.activateFreeze, delta);
     const { player } = this.state;
+    player.invulnerabilityRemaining = Math.max(0, player.invulnerabilityRemaining - delta);
+    updateCollectibles(this.state, delta);
     if (input.throttle > 0) {
       if (player.speed < 0) {
         player.speed = Math.min(0, player.speed + player.braking * delta);
@@ -85,8 +96,15 @@ export class Game {
     const speedRatio = Math.min(Math.abs(player.speed) / player.maxSpeed, 1);
     const travelDirection = player.speed < 0 ? -1 : 1;
     const steeringStrength = 0.2 + speedRatio * 0.8;
-    player.angle += input.steer * player.turnRate * steeringStrength * travelDirection * delta;
-    player.angle = Math.atan2(Math.sin(player.angle), Math.cos(player.angle));
+    const nextAngle = Math.atan2(
+      Math.sin(player.angle + input.steer * player.turnRate * steeringStrength * travelDirection * delta),
+      Math.cos(player.angle + input.steer * player.turnRate * steeringStrength * travelDirection * delta),
+    );
+    if (kartFitsTrack({ ...player, angle: nextAngle })) {
+      player.angle = nextAngle;
+    } else if (input.steer !== 0) {
+      this.state.boundaryNoticeTimer = Math.max(this.state.boundaryNoticeTimer, 0.8);
+    }
     player.wheelSpin = (player.wheelSpin + Math.abs(player.speed) * delta * 0.06) % (Math.PI * 2);
 
     const targetSteering = input.steer * 0.48;
@@ -94,7 +112,7 @@ export class Game {
     const movementX = Math.cos(player.angle) * player.speed * delta;
     const movementY = Math.sin(player.angle) * player.speed * delta;
     const candidate = { x: player.x + movementX, y: player.y + movementY };
-    if (isOnTrack(candidate, player.boundaryRadius)) {
+    if (kartFitsTrack({ ...player, ...candidate })) {
       player.x = candidate.x;
       player.y = candidate.y;
     } else {
@@ -106,7 +124,7 @@ export class Game {
           x: player.x + movementX * fraction,
           y: player.y + movementY * fraction,
         };
-        if (isOnTrack(testPosition, player.boundaryRadius)) {
+        if (kartFitsTrack({ ...player, ...testPosition })) {
           safeFraction = fraction;
         } else {
           unsafeFraction = fraction;
@@ -115,23 +133,43 @@ export class Game {
       player.x += movementX * safeFraction;
       player.y += movementY * safeFraction;
       player.speed *= 0.88;
+      this.state.boundaryNoticeTimer = Math.max(this.state.boundaryNoticeTimer, 0.8);
     }
 
     if (!this.state.freezeActive) {
       updateObstacles(this.state, delta);
     }
 
-    for (const hazard of this.state.hazards) {
-      if (circleHitsCircle(player, hazard)) {
+    let obstacleCollision = false;
+    if (player.invulnerabilityRemaining === 0) {
+      obstacleCollision = this.state.hazards.some((hazard) => {
+        if (!kartHitsObstacle(player, hazard)) {
+          return false;
+        }
+
         this.state.collisions += 1;
         this.state.collisionFlash = 0.65;
+        this.state.collisionNoticeTimer = COLLISION_INVULNERABILITY;
+        player.invulnerabilityRemaining = COLLISION_INVULNERABILITY;
         Object.assign(player, KART_START, {
           speed: 0,
           isMoving: false,
           steeringAngle: 0,
           wheelSpin: 0,
         });
-        break;
+        return true;
+      });
+    }
+
+    if (!obstacleCollision) {
+      for (const collectible of this.state.collectibles) {
+        if (!collectible.collected && kartTouchesCollectible(player, collectible)) {
+          collectible.collected = true;
+          collectible.respawnTimer = 10;
+          this.state.itemsCollected += 1;
+          this.state.score += 100;
+          this.state.collectNoticeTimer = 1.4;
+        }
       }
     }
   }
@@ -175,8 +213,16 @@ export class Game {
   updateStatus() {
     if (this.state.mode === "paused") {
       this.statusElement.textContent = "Paused — press Esc or P to resume.";
+    } else if (this.state.collisionNoticeTimer > 0) {
+      this.statusElement.textContent = this.state.freezeActive
+        ? "Crash! Time freeze continues; collision shield active."
+        : "Crash! Brief collision shield active.";
     } else if (this.state.freezeActive) {
       this.statusElement.textContent = "Time freeze active! Obstacles are stopped; keep driving.";
+    } else if (this.state.collectNoticeTimer > 0) {
+      this.statusElement.textContent = "Chrono shard collected! +100 points.";
+    } else if (this.state.boundaryNoticeTimer > 0) {
+      this.statusElement.textContent = "Track edge! Speed reduced; stay on the asphalt.";
     } else if (this.state.freezeNotice === "expired" && this.state.freezeNoticeTimer > 0) {
       this.statusElement.textContent = "Time freeze expired. Recharging now.";
     } else if (this.state.freezeCooldownRemaining > 0) {

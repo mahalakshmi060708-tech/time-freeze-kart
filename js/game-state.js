@@ -1,4 +1,5 @@
 import { createInitialObstacles, FIRST_OBSTACLE_SPAWN } from "./obstacles.js";
+import { createCollectibles } from "./collectibles.js";
 
 export const KART_START = Object.freeze({ x: 136, y: 270, angle: -Math.PI / 2 });
 export const FREEZE_DURATION = 3;
@@ -16,6 +17,11 @@ export function createGameState() {
     spawnNoticeTimer: 0,
     collisions: 0,
     collisionFlash: 0,
+    collisionNoticeTimer: 0,
+    boundaryNoticeTimer: 0,
+    collectNoticeTimer: 0,
+    itemsCollected: 0,
+    score: 0,
     freezeActive: false,
     freezeRemaining: 0,
     freezeCooldownRemaining: 0,
@@ -24,7 +30,9 @@ export function createGameState() {
     player: {
       ...KART_START,
       radius: 17,
-      boundaryRadius: 20,
+      hitboxLength: 56,
+      hitboxWidth: 38,
+      invulnerabilityRemaining: 0,
       speed: 0,
       maxSpeed: 260,
       reverseMaxSpeed: 90,
@@ -39,6 +47,7 @@ export function createGameState() {
       isMoving: false,
     },
     hazards: createInitialObstacles(),
+    collectibles: createCollectibles(),
   };
 }
 
