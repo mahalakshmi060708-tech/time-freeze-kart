@@ -1,10 +1,7 @@
-import { clampToTrack, circleHitsCircle } from "./js/collision.js";
+import { isOnTrack, circleHitsCircle } from "./js/collision.js";
 import { createControls } from "./js/controls.js";
 import { createGameState, KART_START, togglePause } from "./js/game-state.js";
 import { Renderer } from "./js/renderer.js";
-
-const WORLD_WIDTH = 960;
-const WORLD_HEIGHT = 540;
 
 export class Game {
   constructor(canvas, statusElement, onError) {
@@ -58,24 +55,60 @@ export class Game {
 
     this.state.elapsed += delta;
     const { player } = this.state;
-    player.isMoving = input.x !== 0 || input.y !== 0;
-    player.animationTime += delta;
-    if (player.isMoving) {
-      const targetAngle = Math.atan2(input.y, input.x);
-      const angleDifference = Math.atan2(
-        Math.sin(targetAngle - player.angle),
-        Math.cos(targetAngle - player.angle),
-      );
-      player.angle += angleDifference * Math.min(1, delta * 16);
-      player.wheelSpin = (player.wheelSpin + delta * 14) % (Math.PI * 2);
+    if (input.throttle > 0) {
+      if (player.speed < 0) {
+        player.speed = Math.min(0, player.speed + player.braking * delta);
+      } else {
+        player.speed = Math.min(player.maxSpeed, player.speed + player.acceleration * delta);
+      }
+    } else if (input.throttle < 0) {
+      if (player.speed > 0) {
+        player.speed = Math.max(0, player.speed - player.braking * delta);
+      } else {
+        player.speed = Math.max(-player.reverseMaxSpeed, player.speed - player.reverseAcceleration * delta);
+      }
+    } else if (player.speed > 0) {
+      player.speed = Math.max(0, player.speed - player.drag * delta);
+    } else {
+      player.speed = Math.min(0, player.speed + player.drag * delta);
     }
-    const targetSteering = player.isMoving ? input.x * 0.38 : 0;
+
+    player.isMoving = Math.abs(player.speed) > 2;
+    player.animationTime += delta;
+    const speedRatio = Math.min(Math.abs(player.speed) / player.maxSpeed, 1);
+    const travelDirection = player.speed < 0 ? -1 : 1;
+    const steeringStrength = 0.2 + speedRatio * 0.8;
+    player.angle += input.steer * player.turnRate * steeringStrength * travelDirection * delta;
+    player.angle = Math.atan2(Math.sin(player.angle), Math.cos(player.angle));
+    player.wheelSpin = (player.wheelSpin + Math.abs(player.speed) * delta * 0.06) % (Math.PI * 2);
+
+    const targetSteering = input.steer * 0.48;
     player.steeringAngle += (targetSteering - player.steeringAngle) * Math.min(1, delta * 14);
-    player.x += input.x * player.speed * delta;
-    player.y += input.y * player.speed * delta;
-    const bounded = clampToTrack(player, player.radius, WORLD_WIDTH, WORLD_HEIGHT);
-    player.x = bounded.x;
-    player.y = bounded.y;
+    const movementX = Math.cos(player.angle) * player.speed * delta;
+    const movementY = Math.sin(player.angle) * player.speed * delta;
+    const candidate = { x: player.x + movementX, y: player.y + movementY };
+    if (isOnTrack(candidate, player.boundaryRadius)) {
+      player.x = candidate.x;
+      player.y = candidate.y;
+    } else {
+      let safeFraction = 0;
+      let unsafeFraction = 1;
+      for (let step = 0; step < 10; step += 1) {
+        const fraction = (safeFraction + unsafeFraction) / 2;
+        const testPosition = {
+          x: player.x + movementX * fraction,
+          y: player.y + movementY * fraction,
+        };
+        if (isOnTrack(testPosition, player.boundaryRadius)) {
+          safeFraction = fraction;
+        } else {
+          unsafeFraction = fraction;
+        }
+      }
+      player.x += movementX * safeFraction;
+      player.y += movementY * safeFraction;
+      player.speed *= 0.88;
+    }
 
     if (!this.state.freezeActive) {
       for (const hazard of this.state.hazards) {
@@ -87,7 +120,12 @@ export class Game {
       if (circleHitsCircle(player, hazard)) {
         this.state.collisions += 1;
         this.state.collisionFlash = 0.65;
-        Object.assign(player, KART_START, { isMoving: false, steeringAngle: 0 });
+        Object.assign(player, KART_START, {
+          speed: 0,
+          isMoving: false,
+          steeringAngle: 0,
+          wheelSpin: 0,
+        });
         break;
       }
     }

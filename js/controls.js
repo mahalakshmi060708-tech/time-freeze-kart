@@ -37,15 +37,14 @@ export function createControls(onPause) {
 
   return {
     read() {
-      const horizontal = Number(keys.has("ArrowRight") || keys.has("KeyD"))
-        - Number(keys.has("ArrowLeft") || keys.has("KeyA"));
-      const vertical = Number(keys.has("ArrowDown") || keys.has("KeyS"))
-        - Number(keys.has("ArrowUp") || keys.has("KeyW"));
-      const magnitude = Math.hypot(horizontal, vertical) || 1;
+      const accelerate = keys.has("ArrowUp") || keys.has("KeyW");
+      const brake = keys.has("ArrowDown") || keys.has("KeyS");
+      const left = keys.has("ArrowLeft") || keys.has("KeyA");
+      const right = keys.has("ArrowRight") || keys.has("KeyD");
 
       return {
-        x: horizontal / magnitude,
-        y: vertical / magnitude,
+        throttle: Number(accelerate) - Number(brake),
+        steer: Number(right) - Number(left),
         freeze: keys.has("Space"),
       };
     },

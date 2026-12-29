@@ -481,6 +481,13 @@ export class Renderer {
     context.fillStyle = "#f3f6fb";
     context.font = "700 15px system-ui, sans-serif";
     context.fillText(`TIME  ${state.elapsed.toFixed(1)}s`, 42, 46);
+    context.textAlign = "right";
+    context.fillText(
+      `${state.player.speed < 0 ? "REV" : "SPD"}  ${Math.round(Math.abs(state.player.speed))}`,
+      250,
+      46,
+    );
+    context.textAlign = "start";
     context.fillStyle = state.freezeActive ? "#78d8f3" : "#70e0c2";
     context.fillText(state.freezeActive ? "TIME FROZEN" : `BUMPERS HIT  ${state.collisions}`, 42, 68);
 
